@@ -351,6 +351,7 @@ function App() {
   const [toast, setToast] = useState('');
   const [garageIndex, setGarageIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [runResult, setRunResult] = useState(null);
   const [runId, setRunId] = useState(0);
   const [careerStage, setCareerStage] = useState(0);
   const selectedCar = CARS.find((car) => car.id === save.selected) || CARS[0];
@@ -369,6 +370,7 @@ function App() {
     setCareerStage(0);
     setTelemetry({ speed: 0, rpm: 900, x: 0, z: 0 });
     setPaused(false);
+    setRunResult(null);
     setRunId((value) => value + 1);
     setScreen('game');
   }, []);
@@ -390,17 +392,18 @@ function App() {
   useEffect(() => {
     if (timeLeft === 0 && screen === 'game' && mode !== 'free') {
       setPaused(true);
+      setRunResult({ type: 'timeout' });
       notify('Time is up — take another run!');
     }
   }, [timeLeft, screen, mode, notify]);
   useEffect(() => {
     const onKey = (event) => {
       if (event.key.toLowerCase() === 'c' && screen === 'game') setCameraMode((value) => (value + 1) % 4);
-      if (event.key === 'Escape' && screen === 'game') setPaused((value) => (timeLeft === 0 && mode !== 'free' ? true : !value));
+      if (event.key === 'Escape' && screen === 'game' && !runResult) setPaused((value) => (timeLeft === 0 && mode !== 'free' ? true : !value));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [screen, timeLeft, mode]);
+  }, [screen, timeLeft, mode, runResult]);
 
   const handleCollision = useCallback((kind) => {
     setScore((value) => Math.max(0, value - 100));
@@ -426,6 +429,7 @@ function App() {
       return { ...current, coins: current.coins + 350, xp: current.xp + 250, level: Math.floor((current.xp + 250) / 1000) + 1, completed: wasComplete ? current.completed : [...current.completed, mode], best: Math.max(current.best, score + 500) };
     });
     setPaused(true);
+    setRunResult({ type: 'complete', mode });
     notify('Checkpoint reached! +350 credits · +250 XP');
   }, [careerStage, mode, score, setSave, notify]);
 
@@ -476,7 +480,7 @@ function App() {
         {screen === 'settings' && <SettingsScreen key="settings" save={save} quality={quality} setQuality={setQuality} onSetting={saveSetting} onBack={() => setScreen('menu')} />}
         {screen === 'profile' && <InfoScreen key="profile" type="profile" save={save} onBack={() => navigate('menu')} />}
         {screen === 'leaderboard' && <InfoScreen key="leaderboard" type="leaderboard" save={save} onBack={() => navigate('menu')} />}
-        {screen === 'game' && <GameUI key="game" save={save} car={selectedCar} mode={mode} careerStage={careerStage} telemetry={telemetry} timeLeft={timeLeft} score={score} warning={warning} paused={paused} setPaused={setPaused} cameraMode={cameraMode} setCameraMode={setCameraMode} onExit={() => navigate('menu')} onStart={startGame} />}
+        {screen === 'game' && <GameUI key="game" save={save} car={selectedCar} mode={mode} careerStage={careerStage} telemetry={telemetry} timeLeft={timeLeft} score={score} warning={warning} paused={paused} runResult={runResult} setPaused={setPaused} cameraMode={cameraMode} setCameraMode={setCameraMode} onExit={() => navigate('menu')} onStart={startGame} />}
       </AnimatePresence>
       <AnimatePresence>{toast && <motion.div className="toast" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}>{toast}</motion.div>}</AnimatePresence>
     </main>
@@ -541,7 +545,7 @@ function InfoScreen({ type, save, onBack }) {
 }
 
 const CAMERAS = ['CHASE', 'COCKPIT', 'HOOD', 'TOP DOWN'];
-function GameUI({ save, car, mode, careerStage, telemetry, timeLeft, score, warning, paused, setPaused, cameraMode, setCameraMode, onExit, onStart }) {
+function GameUI({ save, car, mode, careerStage, telemetry, timeLeft, score, warning, paused, runResult, setPaused, cameraMode, setCameraMode, onExit, onStart }) {
   const modeName = MODES.find((item) => item.id === mode)?.title || 'Free drive';
   const timer = `${String(Math.floor(timeLeft / 60)).padStart(2, '0')}:${String(timeLeft % 60).padStart(2, '0')}`;
   const press = (key, value) => (event) => {
@@ -596,7 +600,7 @@ function GameUI({ save, car, mode, careerStage, telemetry, timeLeft, score, warn
     <div className="game-bottom"><div className="control-hint"><span>WASD</span> DRIVE <i /> <span>SPACE</span> HANDBRAKE <i /> <span>H</span> HORN <i /> <span>C</span> CAMERA <i /> <span>R</span> RESET</div><div className="desktop-controls"><div className="steer-pair"><button aria-label="Steer left" {...bindHold('left')}><ChevronLeft /></button><button aria-label="Steer right" {...bindHold('right')}><ChevronRight /></button></div><button className="pedal handbrake-pedal" {...bindHold('handbrake')}>HANDBRAKE</button><button className="pedal horn-pedal" {...bindHold('horn')}><Volume2 size={13} /> HORN</button><button className="pedal brake-pedal" {...bindHold('reverse')}>BRAKE<span>REVERSE</span></button><button className="pedal accel-pedal" {...bindHold('forward')}>ACCELERATE<ArrowUp size={14} /></button></div></div>
     {save.settings.wheel && <div className="steering-wheel" {...bindSteerWheel}><div>◉</div><small>STEER</small></div>}
     {warning && <motion.div className="collision-warning" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}><Shield size={15} /> {warning}</motion.div>}
-    <AnimatePresence>{paused && <motion.div className="pause-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><motion.div className="pause-panel" initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }}><div className="eyebrow"><span className="live-dot" /> {timeLeft === 0 && mode !== 'free' ? 'RUN COMPLETE' : 'DRIVE PAUSED'}</div><h2>{timeLeft === 0 && mode !== 'free' ? 'TIME’S UP' : 'TAKE A BREATHER.'}</h2><p>{timeLeft === 0 && mode !== 'free' ? 'The clock ran out. Give it another try or head back to the club.' : 'Your drive is paused. The city will be right here when you’re ready.'}</p>{!(timeLeft === 0 && mode !== 'free') && <button className="button-primary" onClick={() => setPaused(false)}><Play size={15} fill="currentColor" /> RESUME DRIVE</button>}<button className="button-secondary" onClick={onExit}><ArrowLeft size={15} /> EXIT TO CLUB</button>{timeLeft === 0 && mode !== 'free' && <button className="retry-button" onClick={() => onStart(mode)}><RotateCcw size={14} /> TRY AGAIN</button>}</motion.div></motion.div>}</AnimatePresence>
+    <AnimatePresence>{paused && <motion.div className="pause-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><motion.div className="pause-panel" initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }}><div className="eyebrow"><span className="live-dot" /> {runResult?.type === 'complete' ? 'RUN COMPLETE' : runResult?.type === 'timeout' ? 'RUN COMPLETE' : 'DRIVE PAUSED'}</div><h2>{runResult?.type === 'timeout' ? 'TIME’S UP' : runResult?.type === 'complete' ? 'CHECKPOINT REACHED' : 'TAKE A BREATHER.'}</h2><p>{runResult?.type === 'timeout' ? 'The clock ran out. Give it another try or head back to the club.' : runResult?.type === 'complete' ? 'You reached the objective. Your rewards have been added to your driver profile.' : 'Your drive is paused. The city will be right here when you’re ready.'}</p>{!runResult && <button className="button-primary" onClick={() => setPaused(false)}><Play size={15} fill="currentColor" /> RESUME DRIVE</button>}<button className="button-secondary" onClick={onExit}><ArrowLeft size={15} /> EXIT TO CLUB</button>{runResult && <button className="retry-button" onClick={() => onStart(mode)}><RotateCcw size={14} /> DRIVE AGAIN</button>}</motion.div></motion.div>}</AnimatePresence>
   </motion.div>;
 }
 
