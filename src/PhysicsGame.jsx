@@ -73,7 +73,7 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, cameraMode, mode, careerS
       if (forwardSpeed > 1.2) rb.applyImpulse({ x: -forward.current.x * stats.brake * delta * rb.mass(), y: 0, z: -forward.current.z * stats.brake * delta * rb.mass() }, true);
       else rb.applyImpulse({ x: -forward.current.x * acceleration * 0.62 * delta * rb.mass(), y: 0, z: -forward.current.z * acceleration * 0.62 * delta * rb.mass() }, true);
     }
-    const turn = Number(input.right) - Number(input.left);
+    const turn = Number(input.left) - Number(input.right);
     if (turn && speed > 0.35) {
       const direction = forwardSpeed < -0.2 ? -1 : 1;
       rb.applyTorqueImpulse({ x: 0, y: turn * stats.steering * direction * Math.min(speed / 5, 2.1) * delta, z: 0 }, true);
