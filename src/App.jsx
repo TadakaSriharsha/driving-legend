@@ -550,10 +550,17 @@ function GameUI({ save, car, mode, careerStage, telemetry, timeLeft, score, warn
   const timer = `${String(Math.floor(timeLeft / 60)).padStart(2, '0')}:${String(timeLeft % 60).padStart(2, '0')}`;
   const press = (key, value) => (event) => {
     event.preventDefault();
-    if (event.pointerId !== undefined && event.currentTarget?.setPointerCapture) {
-      if (value) event.currentTarget.setPointerCapture(event.pointerId);
-      else if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+    if (value && event.pointerId !== undefined && event.currentTarget?.setPointerCapture) {
+      try {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      } catch {
+        // The browser can discard the pointer before capture is established.
+      }
+    } else if (!value && event.pointerId !== undefined && event.currentTarget?.hasPointerCapture?.(event.pointerId)) {
+      try {
         event.currentTarget.releasePointerCapture(event.pointerId);
+      } catch {
+        // Pointer capture may already have been released by the browser.
       }
     }
     input[key] = value;
@@ -580,8 +587,9 @@ function GameUI({ save, car, mode, careerStage, telemetry, timeLeft, score, warn
   const steerWheel = (event) => {
     const bounds = event.currentTarget.getBoundingClientRect();
     const x = ('touches' in event && event.touches?.[0]) ? event.touches[0].clientX : event.clientX;
-    input.left = x < bounds.left + bounds.width / 2;
-    input.right = !input.left;
+    const relativeX = (x - bounds.left) / bounds.width;
+    input.left = relativeX < 0.42;
+    input.right = relativeX > 0.58;
   };
   const bindSteerWheel = {
     onPointerDown: (event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); steerWheel(event); },
