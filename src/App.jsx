@@ -590,7 +590,7 @@ function GameUI({ save, car, mode, careerStage, telemetry, timeLeft, score, warn
   });
   const steerWheel = (event) => {
     const bounds = event.currentTarget.getBoundingClientRect();
-    const steer = THREE.MathUtils.clamp((event.clientX - (bounds.left + bounds.width / 2)) / (bounds.width * 0.42), -1, 1);
+    const steer = -THREE.MathUtils.clamp((event.clientX - (bounds.left + bounds.width / 2)) / (bounds.width * 0.42), -1, 1);
     input.steer = steer;
     event.currentTarget.style.setProperty('--steer-angle', `${steer * 135}deg`);
   };
@@ -607,7 +607,10 @@ function GameUI({ save, car, mode, careerStage, telemetry, timeLeft, score, warn
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
     },
     onPointerCancel: (event) => { input.steer = 0; event.currentTarget.style.setProperty('--steer-angle', '0deg'); },
-    onLostPointerCapture: () => { input.steer = 0; },
+    onLostPointerCapture: (event) => {
+      input.steer = 0;
+      event.currentTarget.style.setProperty('--steer-angle', '0deg');
+    },
   };
   useEffect(() => {
     if (paused) Object.keys(input).forEach((key) => { input[key] = false; });

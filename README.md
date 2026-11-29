@@ -26,7 +26,9 @@ directory with a static web server.
 - **Escape:** pause
 
 Touch controls are shown in-game and include steering, handbrake, horn, brake,
-and accelerator. Enable the optional steering wheel in Settings.
+and accelerator. Enable the optional on-screen steering wheel in Settings and
+drag it left or right to steer. Steering is less sensitive at higher speeds,
+and wet roads reduce tire grip.
 
 Free Drive is unlimited. Parking, Traffic, Time Trial, and Career runs have
 timers and route/parking objectives. Credits, XP, unlocked cars, tuning, paint,
