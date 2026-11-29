@@ -26,6 +26,9 @@
       <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
     </filter>
   </defs>
+  <style>
+    @media (prefers-reduced-motion: reduce) { animate, animateTransform { display: none; } }
+  </style>
   <path fill="url(#sky)" d="M0 0h1200v480H0z"/>
   <ellipse cx="600" cy="204" rx="440" ry="240" fill="url(#sunset)"/>
   <g fill="#17242c">
@@ -56,8 +59,8 @@
     <path d="m448 362 37-7-8 17h-38zm272-1 35 6 8 10h-39z" fill="#fff1d2" filter="url(#glow)"/>
     <path d="M487 393h226" stroke="#20252a" stroke-width="8"/>
     <g fill="#11171b" stroke="#879398" stroke-width="4">
-      <g transform="translate(487 390)"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".65s" repeatCount="indefinite"/><circle r="24"/><path d="M-15 0h30M0-15v30" stroke-width="3"/></g>
-      <g transform="translate(713 390)"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".65s" repeatCount="indefinite"/><circle r="24"/><path d="M-15 0h30M0-15v30" stroke-width="3"/></g>
+      <g transform="translate(487 397)"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".65s" repeatCount="indefinite"/><circle r="24"/><path d="M-15 0h30M0-15v30" stroke-width="3"/></g></g>
+      <g transform="translate(713 397)"><g><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".65s" repeatCount="indefinite"/><circle r="24"/><path d="M-15 0h30M0-15v30" stroke-width="3"/></g></g>
     </g>
     <path d="M452 376h18m260 0h18" stroke="#ff493c" stroke-width="8" filter="url(#glow)"/>
   </g>
