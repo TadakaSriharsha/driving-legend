@@ -51,9 +51,10 @@ function useSave() {
   return [save, setSave];
 }
 
-export const input = { forward: false, reverse: false, left: false, right: false, handbrake: false, horn: false };
-export function CarModel({ color = '#f05b35', scale = 1, wheels = true, type = 'SPORTS', wheelStyle = 'Alloy' }) {
+export const input = { forward: false, reverse: false, left: false, right: false, steer: 0, handbrake: false, horn: false };
+export function CarModel({ color = '#f05b35', scale = 1, wheels = true, type = 'SPORTS', wheelStyle = 'Alloy', wheelSpeed = 0, steering = 0 }) {
   const wheelRefs = useRef([]);
+  const model = useRef();
   const isSuv = type === 'SUV';
   const isHatch = type === 'HATCHBACK' || type === 'ELECTRIC';
   const bodyLength = isHatch ? 3.2 : 3.55;
@@ -61,12 +62,15 @@ export function CarModel({ color = '#f05b35', scale = 1, wheels = true, type = '
   const cabinHeight = isSuv ? 0.72 : isHatch ? 0.63 : 0.56;
   const rimColor = wheelStyle === 'Blackout' ? '#29343a' : wheelStyle === 'Copper' ? '#bf8060' : '#b6c1ca';
   useFrame((_, delta) => {
-    wheelRefs.current.forEach((wheel) => {
-      if (wheel) wheel.rotation.x -= delta * 7;
+    wheelRefs.current.forEach((wheel, index) => {
+      if (!wheel) return;
+      wheel.rotation.x -= delta * wheelSpeed / 0.34;
+      wheel.rotation.y = index < 2 ? steering * 0.42 : 0;
     });
+    if (model.current) model.current.rotation.z = THREE.MathUtils.damp(model.current.rotation.z, -steering * Math.min(Math.abs(wheelSpeed) / 12, 0.055), 6, delta);
   });
   return (
-    <group scale={scale}>
+    <group ref={model} scale={scale}>
       <mesh castShadow position={[0, bodyHeight / 2 + 0.15, 0]}><boxGeometry args={[isSuv ? 1.94 : 1.84, bodyHeight, bodyLength]} /><meshStandardMaterial color={color} metalness={0.62} roughness={0.28} /></mesh>
       <mesh castShadow position={[0, bodyHeight + cabinHeight * 0.48, -0.12]}><boxGeometry args={[isSuv ? 1.62 : 1.55, cabinHeight, isHatch ? 1.7 : 1.75]} /><meshStandardMaterial color="#18232c" metalness={0.52} roughness={0.24} /></mesh>
       <mesh position={[0, bodyHeight + cabinHeight * 0.48, -0.11]}><boxGeometry args={[1.42, cabinHeight * 0.7, isHatch ? 1.52 : 1.58]} /><meshStandardMaterial color="#172834" metalness={0.3} roughness={0.18} /></mesh>
@@ -344,7 +348,7 @@ function App() {
   const [screen, setScreen] = useState('menu');
   const [mode, setMode] = useState('free');
   const [cameraMode, setCameraMode] = useState(0);
-  const [telemetry, setTelemetry] = useState({ speed: 0, rpm: 900, x: 0, z: 0 });
+  const [telemetry, setTelemetry] = useState({ speed: 0, rpm: 900, x: 0, z: 0, steering: 0 });
   const [timeLeft, setTimeLeft] = useState(90);
   const [score, setScore] = useState(0);
   const [warning, setWarning] = useState('');
@@ -368,7 +372,7 @@ function App() {
     setTimeLeft(nextMode === 'free' ? 0 : nextMode === 'parking' ? 90 : nextMode === 'trial' ? 120 : 150);
     setScore(0);
     setCareerStage(0);
-    setTelemetry({ speed: 0, rpm: 900, x: 0, z: 0 });
+    setTelemetry({ speed: 0, rpm: 900, x: 0, z: 0, steering: 0 });
     setPaused(false);
     setRunResult(null);
     setRunId((value) => value + 1);
@@ -459,7 +463,7 @@ function App() {
         <Suspense fallback={null}>
           {screen === 'game' ? (
             <Suspense fallback={<Html center><div className="physics-loading">PREPARING THE CITY ENGINE<span /></div></Html>}>
-              <PhysicsGame key={runId} car={selectedCar} save={save} mode={mode} speed={telemetry.speed} careerStage={careerStage} paused={paused} cameraMode={cameraMode} onTelemetry={(data) => { setTelemetry(data); if (mode === 'free' && data.distance > 0) setScore((value) => value + Math.round(data.distance * 2)); }} onCollision={handleCollision} onRuleViolation={handleRuleViolation} onFinish={handleFinish} />
+              <PhysicsGame key={runId} car={selectedCar} save={save} mode={mode} speed={telemetry.speed} steering={telemetry.steering} careerStage={careerStage} paused={paused} cameraMode={cameraMode} onTelemetry={(data) => { setTelemetry(data); if (mode === 'free' && data.distance > 0) setScore((value) => value + Math.round(data.distance * 2)); }} onCollision={handleCollision} onRuleViolation={handleRuleViolation} onFinish={handleFinish} />
             </Suspense>
           ) : (
             <>
@@ -586,17 +590,24 @@ function GameUI({ save, car, mode, careerStage, telemetry, timeLeft, score, warn
   });
   const steerWheel = (event) => {
     const bounds = event.currentTarget.getBoundingClientRect();
-    const x = ('touches' in event && event.touches?.[0]) ? event.touches[0].clientX : event.clientX;
-    const relativeX = (x - bounds.left) / bounds.width;
-    input.left = relativeX < 0.42;
-    input.right = relativeX > 0.58;
+    const steer = THREE.MathUtils.clamp((event.clientX - (bounds.left + bounds.width / 2)) / (bounds.width * 0.42), -1, 1);
+    input.steer = steer;
+    event.currentTarget.style.setProperty('--steer-angle', `${steer * 135}deg`);
   };
   const bindSteerWheel = {
-    onPointerDown: (event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); steerWheel(event); },
-    onPointerMove: (event) => { if (event.buttons || event.pressure > 0) steerWheel(event); },
-    onPointerUp: (event) => { input.left = false; input.right = false; if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId); },
-    onPointerCancel: () => { input.left = false; input.right = false; },
-    onLostPointerCapture: () => { input.left = false; input.right = false; },
+    onPointerDown: (event) => {
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      steerWheel(event);
+    },
+    onPointerMove: (event) => { if (event.currentTarget.hasPointerCapture(event.pointerId)) steerWheel(event); },
+    onPointerUp: (event) => {
+      input.steer = 0;
+      event.currentTarget.style.setProperty('--steer-angle', '0deg');
+      if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
+    },
+    onPointerCancel: (event) => { input.steer = 0; event.currentTarget.style.setProperty('--steer-angle', '0deg'); },
+    onLostPointerCapture: () => { input.steer = 0; },
   };
   useEffect(() => {
     if (paused) Object.keys(input).forEach((key) => { input[key] = false; });

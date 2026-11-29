@@ -44,7 +44,7 @@ function Traffic({ playerPosition, collision, paused }) {
   return <>{cars.map((car, i) => <TrafficCar key={i} {...car} index={i} positions={positions} />)}</>;
 }
 
-function DrivingCar({ car, paint, wheelStyle, upgrade, cameraMode, mode, careerStage, paused, positionRef, onTelemetry, onCollision, onRuleViolation, onFinish }) {
+function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering, cameraMode, mode, careerStage, paused, positionRef, onTelemetry, onCollision, onRuleViolation, onFinish }) {
   const body = useRef();
   const { camera } = useThree();
   const forward = useRef(new THREE.Vector3());
@@ -73,16 +73,19 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, cameraMode, mode, careerS
       if (forwardSpeed > 1.2) rb.applyImpulse({ x: -forward.current.x * stats.brake * delta * rb.mass(), y: 0, z: -forward.current.z * stats.brake * delta * rb.mass() }, true);
       else rb.applyImpulse({ x: -forward.current.x * acceleration * 0.62 * delta * rb.mass(), y: 0, z: -forward.current.z * acceleration * 0.62 * delta * rb.mass() }, true);
     }
-    const turn = Number(input.left) - Number(input.right);
+    const turn = THREE.MathUtils.clamp(input.steer + Number(input.left) - Number(input.right), -1, 1);
     if (turn && speed > 0.35) {
       const direction = forwardSpeed < -0.2 ? -1 : 1;
-      rb.applyTorqueImpulse({ x: 0, y: turn * stats.steering * direction * Math.min(speed / 5, 2.1) * delta, z: 0 }, true);
+      const speedSensitiveSteering = Math.min(speed / 5, 2.1) / (1 + speed * 0.025);
+      rb.applyTorqueImpulse({ x: 0, y: turn * stats.steering * direction * speedSensitiveSteering * delta, z: 0 }, true);
     }
     const lateral = vel.x * side.current.x + vel.z * side.current.z;
-    const grip = input.handbrake ? 1.15 : 8.2 + (upgrade?.handling || 0) * 0.6;
+    const grip = input.handbrake ? 1.15 : (weather === 'Rain' ? 5.2 : 8.2) + (upgrade?.handling || 0) * 0.6;
     rb.applyImpulse({ x: -side.current.x * lateral * grip * delta * rb.mass(), y: 0, z: -side.current.z * lateral * grip * delta * rb.mass() }, true);
-    const drag = input.forward || input.reverse ? 0.014 : input.handbrake ? 0.86 : 0.26;
-    rb.applyImpulse({ x: -vel.x * drag * delta * rb.mass(), y: 0, z: -vel.z * drag * delta * rb.mass() }, true);
+    const rollingResistance = input.forward ? 0.035 : 0.12;
+    const aerodynamicDrag = speed * speed * (weather === 'Rain' ? 0.00135 : 0.0011);
+    const drag = rollingResistance + aerodynamicDrag;
+    if (speed > 0.01) rb.applyImpulse({ x: -vel.x / speed * drag * delta * rb.mass(), y: 0, z: -vel.z / speed * drag * delta * rb.mass() }, true);
     if (input.handbrake && speed > 0.1) rb.applyImpulse({ x: -forward.current.x * stats.brake * 0.6 * delta * rb.mass(), y: 0, z: -forward.current.z * stats.brake * 0.6 * delta * rb.mass() }, true);
     const pos = rb.translation();
     if (mode === 'traffic') {
@@ -114,7 +117,7 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, cameraMode, mode, careerS
     telemetryClock.current += delta;
     if (telemetryClock.current > 0.12) {
       telemetryClock.current = 0;
-      onTelemetry({ speed: Math.round(speed * 3.6), rpm: Math.min(8500, Math.round(900 + speed * 230 + (input.forward ? 700 : 0))), x: pos.x, z: pos.z, distance: lastPos.current.distanceTo(carPosition) });
+      onTelemetry({ speed: Math.round(speed * 3.6), rpm: Math.min(8500, Math.round(900 + speed * 230 + (input.forward ? 700 : 0))), x: pos.x, z: pos.z, steering: turn, distance: lastPos.current.distanceTo(carPosition) });
       lastPos.current.copy(carPosition);
       const finish = mode === 'trial' ? new THREE.Vector3(0, 0, -65)
         : mode === 'career' ? new THREE.Vector3(0, 0, -36 - careerStage * 36)
@@ -143,7 +146,11 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, cameraMode, mode, careerS
       if (event.key.toLowerCase() === 'r') {
         body.current?.setTranslation({ x: 0, y: 1.2, z: 0 }, true);
         body.current?.setLinvel({ x: 0, y: 0, z: 0 }, true);
+        body.current?.setAngvel({ x: 0, y: 0, z: 0 }, true);
         body.current?.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
+        previousZ.current = 0;
+        lastPos.current.set(0, 0, 0);
+        finished.current = false;
       }
     };
     const keyUp = (event) => {
@@ -170,7 +177,7 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, cameraMode, mode, careerS
 
   return <RigidBody ref={body} colliders={false} position={[0, 1.2, 0]} mass={car.weight / 1000} linearDamping={0.12} angularDamping={2.2} enabledRotations={[false, true, false]} ccd onCollisionEnter={({ other }) => { if (other.rigidBodyObject?.userData?.kind === 'building') onCollision('obstacle'); }}>
     <CuboidCollider args={[0.95, 0.46, 1.8]} />
-    <group position={[0, -0.1, 0]}><CarModel color={paint || car.color} type={car.type} wheelStyle={wheelStyle} /></group>
+    <group position={[0, -0.1, 0]}><CarModel color={paint || car.color} type={car.type} wheelStyle={wheelStyle} wheelSpeed={speed / 3.6} steering={steering} /></group>
   </RigidBody>;
 }
 
@@ -184,7 +191,7 @@ function BuildingColliders({ buildings }) {
   return <>{buildings.map((building, index) => <RigidBody key={index} type="fixed" position={building.position} colliders={false} userData={{ kind: 'building' }}><CuboidCollider args={[building.scale[0] / 2, building.scale[1] / 2, building.scale[2] / 2]} /></RigidBody>)}</>;
 }
 
-export default function PhysicsGame({ car, save, mode, speed, careerStage, onTelemetry, onCollision, onRuleViolation, onFinish, cameraMode, paused }) {
+export default function PhysicsGame({ car, save, mode, speed, steering, careerStage, onTelemetry, onCollision, onRuleViolation, onFinish, cameraMode, paused }) {
   const playerPosition = useRef([0, 1, 0]);
   const upgrades = save.upgrades[car.id] || {};
   const buildings = useMemo(createCityBuildings, []);
@@ -195,7 +202,7 @@ export default function PhysicsGame({ car, save, mode, speed, careerStage, onTel
     <Physics gravity={[0, -9.81, 0]} timeStep="vary" paused={paused}>
       <RigidBody type="fixed" position={[0, -0.52, 0]} userData={{ kind: 'ground' }}><CuboidCollider args={[120, 0.25, 120]} /></RigidBody>
       <BuildingColliders buildings={buildings} />
-      <DrivingCar car={car} paint={save.paint[car.id] || car.color} wheelStyle={save.wheels[car.id] || 'Alloy'} upgrade={upgrades} cameraMode={cameraMode} mode={mode} careerStage={careerStage} paused={paused} positionRef={playerPosition} onTelemetry={onTelemetry} onCollision={onCollision} onRuleViolation={onRuleViolation} onFinish={onFinish} />
+      <DrivingCar car={car} paint={save.paint[car.id] || car.color} wheelStyle={save.wheels[car.id] || 'Alloy'} upgrade={upgrades} weather={save.settings.weather} speed={speed} steering={steering} cameraMode={cameraMode} mode={mode} careerStage={careerStage} paused={paused} positionRef={playerPosition} onTelemetry={onTelemetry} onCollision={onCollision} onRuleViolation={onRuleViolation} onFinish={onFinish} />
       <Traffic playerPosition={playerPosition} collision={onCollision} paused={paused} />
     </Physics>
     {mode === 'parking' && <ParkingBay />}
