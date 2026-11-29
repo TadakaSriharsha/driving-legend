@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 480" role="img" aria-labelledby="title description">
+  <title id="title">Drive Legends animated city drive</title>
+  <desc id="description">A sports car cruises along a glowing city road as the lane markings move beneath it.</desc>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#101923"/>
+      <stop offset="1" stop-color="#25393e"/>
+    </linearGradient>
+    <linearGradient id="road" x2="0" y2="1">
+      <stop stop-color="#3b4548"/>
+      <stop offset="1" stop-color="#171e22"/>
+    </linearGradient>
+    <linearGradient id="carPaint" x2="0" y2="1">
+      <stop stop-color="#ff9a68"/>
+      <stop offset="1" stop-color="#e84f32"/>
+    </linearGradient>
+    <radialGradient id="sunset">
+      <stop stop-color="#ff8051" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#ff8051" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="roadClip">
+      <path d="M390 164h420l340 316H50z"/>
+    </clipPath>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="9" result="blur"/>
+      <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1200v480H0z"/>
+  <ellipse cx="600" cy="204" rx="440" ry="240" fill="url(#sunset)"/>
+  <g fill="#17242c">
+    <path d="M0 134h83v190H0zm92-57h104v247H92zm114 83h76v164h-76zm692-47h100v211H898zm111-66h97v277h-97zm107 91h84v186h-84z"/>
+    <path d="M310 118h72v198h-72zm510-21h64v219h-64z"/>
+  </g>
+  <g fill="#ffb16d" opacity=".34">
+    <path d="M106 100h8v11h-8zm19 0h8v11h-8zm38 0h8v11h-8zm-57 31h8v11h-8zm38 0h8v11h-8zm-26 33h8v11h-8zm44-1h8v11h-8z"/>
+    <path d="M925 114h8v11h-8zm35 0h8v11h-8zm-18 33h8v11h-8zm58-89h8v11h-8zm34 0h8v11h-8zm-51 35h8v11h-8zm75 61h8v11h-8zm45 0h8v11h-8z"/>
+  </g>
+  <path fill="#435653" d="M0 304h1200v176H0z"/>
+  <path fill="url(#road)" d="M390 164h420l340 316H50z"/>
+  <g clip-path="url(#roadClip)">
+    <path d="M600 164v320" stroke="#f4d9a8" stroke-opacity=".5" stroke-width="8" stroke-dasharray="20 28">
+      <animate attributeName="stroke-dashoffset" values="0;96" dur=".8s" repeatCount="indefinite"/>
+    </path>
+    <path d="M428 164 170 480m602-316 258 316" stroke="#e8e2c8" stroke-opacity=".36" stroke-width="4" stroke-dasharray="12 24">
+      <animate attributeName="stroke-dashoffset" values="0;72" dur="1.2s" repeatCount="indefinite"/>
+    </path>
+    <path d="M418 164 122 480m660-316 296 316" stroke="#ff8051" stroke-opacity=".6" stroke-width="3" filter="url(#glow)"/>
+  </g>
+  <g transform="translate(0 3)">
+    <animateTransform attributeName="transform" type="translate" values="0 3;0 -2;0 3" dur="1.8s" repeatCount="indefinite"/>
+    <ellipse cx="600" cy="390" rx="162" ry="27" fill="#05090c" opacity=".7"/>
+    <path d="m446 365 23-45q11-20 37-27l48-13h101l48 16q17 7 28 24l23 45 12 13v36H430v-29z" fill="url(#carPaint)" stroke="#ffbd8b" stroke-width="3"/>
+    <path d="m511 300 48-13h86l43 15 24 31H486z" fill="#15242c" stroke="#70919a" stroke-width="3"/>
+    <path d="M601 289v44" stroke="#607b82" stroke-width="3"/>
+    <path d="m448 362 37-7-8 17h-38zm272-1 35 6 8 10h-39z" fill="#fff1d2" filter="url(#glow)"/>
+    <path d="M487 393h226" stroke="#20252a" stroke-width="8"/>
+    <g fill="#11171b" stroke="#879398" stroke-width="4">
+      <g transform="translate(487 390)"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".65s" repeatCount="indefinite"/><circle r="24"/><path d="M-15 0h30M0-15v30" stroke-width="3"/></g>
+      <g transform="translate(713 390)"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur=".65s" repeatCount="indefinite"/><circle r="24"/><path d="M-15 0h30M0-15v30" stroke-width="3"/></g>
+    </g>
+    <path d="M452 376h18m260 0h18" stroke="#ff493c" stroke-width="8" filter="url(#glow)"/>
+  </g>
+  <text x="54" y="58" fill="#ff8a61" font-family="Arial,sans-serif" font-size="15" font-weight="700" letter-spacing="4">DRIVE LEGENDS</text>
+  <text x="54" y="88" fill="#dbe4e3" font-family="Arial,sans-serif" font-size="11" letter-spacing="3">CITY LIGHTS · FREE DRIVE</text>
+  <circle cx="1138" cy="58" r="5" fill="#61dfad">
+    <animate attributeName="opacity" values=".4;1;.4" dur="1.6s" repeatCount="indefinite"/>
+  </circle>
+  <text x="1155" y="62" fill="#a9b8b8" font-family="Arial,sans-serif" font-size="10" text-anchor="end" letter-spacing="2">LIVE</text>
+</svg>

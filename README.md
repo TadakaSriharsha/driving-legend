@@ -4,6 +4,10 @@ An original, browser-based city driving game built with React, Vite, Three.js,
 React Three Fiber, and Rapier. The city, vehicles, traffic, and interface are
 generated in the project; no external game assets are required.
 
+## Animated showcase
+
+![Drive Legends animated city-driving preview](./assets/drive-loop.svg)
+
 ## Run locally
 
 ```bash
