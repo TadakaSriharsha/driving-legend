@@ -55,7 +55,7 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
   const previousZ = useRef(0);
   const speedingTime = useRef(0);
   useEffect(() => { finished.current = false; }, [careerStage]);
-  const stats = { top: car.top * 0.2778, accel: car.accel * 0.9 * (1 + (upgrade?.engine || 0) * 0.1), brake: car.brake * 1.8 + (upgrade?.brakes || 0) * 3, steering: 0.4 + car.handling * 0.035 + (upgrade?.handling || 0) * 0.08 };
+  const stats = { top: car.top * 0.2778, accel: car.accel * 0.95 * (1 + (upgrade?.engine || 0) * 0.11), brake: car.brake * 2.1 + (upgrade?.brakes || 0) * 3.2, steering: 0.44 + car.handling * 0.038 + (upgrade?.handling || 0) * 0.09 };
 
   useFrame((state, delta) => {
     if (!body.current || paused) return;
@@ -68,7 +68,10 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
     const forwardSpeed = vel.x * forward.current.x + vel.z * forward.current.z;
     const speed = Math.hypot(vel.x, vel.z);
     const acceleration = stats.accel;
-    if (input.forward && forwardSpeed < stats.top) rb.applyImpulse({ x: forward.current.x * acceleration * delta * rb.mass(), y: 0, z: forward.current.z * acceleration * delta * rb.mass() }, true);
+    if (input.forward && forwardSpeed < stats.top) {
+      const throttleLimit = THREE.MathUtils.clamp(1 - Math.max(0, forwardSpeed) / stats.top, 0.08, 1);
+      rb.applyImpulse({ x: forward.current.x * acceleration * throttleLimit * delta * rb.mass(), y: 0, z: forward.current.z * acceleration * throttleLimit * delta * rb.mass() }, true);
+    }
     if (input.reverse) {
       if (forwardSpeed > 1.2) rb.applyImpulse({ x: -forward.current.x * stats.brake * delta * rb.mass(), y: 0, z: -forward.current.z * stats.brake * delta * rb.mass() }, true);
       else rb.applyImpulse({ x: -forward.current.x * acceleration * 0.62 * delta * rb.mass(), y: 0, z: -forward.current.z * acceleration * 0.62 * delta * rb.mass() }, true);
@@ -76,7 +79,8 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
     const turn = THREE.MathUtils.clamp(input.steer + Number(input.left) - Number(input.right), -1, 1);
     if (turn && speed > 0.35) {
       const direction = forwardSpeed < -0.2 ? -1 : 1;
-      const speedSensitiveSteering = Math.min(speed / 5, 2.1) / (1 + speed * 0.025);
+      const lowSpeedAssistance = THREE.MathUtils.lerp(1.35, 0.72, THREE.MathUtils.clamp(speed / 18, 0, 1));
+      const speedSensitiveSteering = Math.min(speed / 5, 2.1) * lowSpeedAssistance / (1 + speed * 0.018);
       rb.applyTorqueImpulse({ x: 0, y: turn * stats.steering * direction * speedSensitiveSteering * delta, z: 0 }, true);
     }
     const lateral = vel.x * side.current.x + vel.z * side.current.z;
@@ -112,8 +116,12 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
     else if (cameraMode === 3) cameraOffset = new THREE.Vector3(0, 20, 0.1);
     else cameraOffset = new THREE.Vector3(0, 4.3, 8.4).applyQuaternion(quat);
     const desired = carPosition.clone().add(cameraOffset);
-    camera.position.lerp(desired, 1 - Math.exp(-delta * (cameraMode === 3 ? 2 : 4.7)));
+    const cameraDamping = cameraMode === 3 ? 2 : THREE.MathUtils.lerp(5.8, 3.4, THREE.MathUtils.clamp(speed / 18, 0, 1));
+    camera.position.lerp(desired, 1 - Math.exp(-delta * cameraDamping));
     camera.lookAt(target);
+    const targetFov = cameraMode === 3 ? 68 : THREE.MathUtils.clamp(58 + speed * 0.09, 58, 69);
+    camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 3.2, delta);
+    camera.updateProjectionMatrix();
     telemetryClock.current += delta;
     if (telemetryClock.current > 0.12) {
       telemetryClock.current = 0;

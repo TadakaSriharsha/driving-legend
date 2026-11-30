@@ -74,8 +74,15 @@ export function CarModel({ color = '#f05b35', scale = 1, wheels = true, type = '
       <mesh castShadow position={[0, bodyHeight / 2 + 0.15, 0]}><boxGeometry args={[isSuv ? 1.94 : 1.84, bodyHeight, bodyLength]} /><meshStandardMaterial color={color} metalness={0.62} roughness={0.28} /></mesh>
       <mesh castShadow position={[0, bodyHeight + cabinHeight * 0.48, -0.12]}><boxGeometry args={[isSuv ? 1.62 : 1.55, cabinHeight, isHatch ? 1.7 : 1.75]} /><meshStandardMaterial color="#18232c" metalness={0.52} roughness={0.24} /></mesh>
       <mesh position={[0, bodyHeight + cabinHeight * 0.48, -0.11]}><boxGeometry args={[1.42, cabinHeight * 0.7, isHatch ? 1.52 : 1.58]} /><meshStandardMaterial color="#172834" metalness={0.3} roughness={0.18} /></mesh>
-      <mesh position={[0, 0.46, bodyLength / 2]}><boxGeometry args={[1.58, 0.13, 0.06]} /><meshStandardMaterial color="#ff433d" emissive="#c11e18" emissiveIntensity={1.7} /></mesh>
-      <mesh position={[0, 0.51, -bodyLength / 2]}><boxGeometry args={[1.42, 0.11, 0.06]} /><meshStandardMaterial color="#edf5ff" emissive="#a9d8ff" emissiveIntensity={1.15} /></mesh>
+      <mesh position={[0, bodyHeight + cabinHeight * 0.36, -0.94]}><boxGeometry args={[1.44, 0.06, 0.035]} /><meshStandardMaterial color="#263a47" metalness={0.4} roughness={0.16} /></mesh>
+      <mesh position={[-1.01, bodyHeight + 0.18, -0.48]} castShadow><boxGeometry args={[0.24, 0.12, 0.32]} /><meshStandardMaterial color={color} metalness={0.58} roughness={0.28} /></mesh>
+      <mesh position={[1.01, bodyHeight + 0.18, -0.48]} castShadow><boxGeometry args={[0.24, 0.12, 0.32]} /><meshStandardMaterial color={color} metalness={0.58} roughness={0.28} /></mesh>
+      <mesh position={[0, bodyHeight + 0.06, bodyLength / 2 + 0.055]}><boxGeometry args={[1.6, 0.16, 0.11]} /><meshStandardMaterial color="#15191c" metalness={0.4} roughness={0.5} /></mesh>
+      <mesh position={[0, bodyHeight + 0.06, -bodyLength / 2 - 0.055]}><boxGeometry args={[1.52, 0.14, 0.11]} /><meshStandardMaterial color="#24292d" metalness={0.55} roughness={0.36} /></mesh>
+      <mesh position={[-0.58, 0.46, bodyLength / 2 + 0.025]}><boxGeometry args={[0.48, 0.13, 0.06]} /><meshStandardMaterial color="#ff433d" emissive="#c11e18" emissiveIntensity={2.1} /></mesh>
+      <mesh position={[0.58, 0.46, bodyLength / 2 + 0.025]}><boxGeometry args={[0.48, 0.13, 0.06]} /><meshStandardMaterial color="#ff433d" emissive="#c11e18" emissiveIntensity={2.1} /></mesh>
+      <mesh position={[-0.54, 0.51, -bodyLength / 2 - 0.025]}><boxGeometry args={[0.46, 0.12, 0.07]} /><meshStandardMaterial color="#edf5ff" emissive="#a9d8ff" emissiveIntensity={1.8} /></mesh>
+      <mesh position={[0.54, 0.51, -bodyLength / 2 - 0.025]}><boxGeometry args={[0.46, 0.12, 0.07]} /><meshStandardMaterial color="#edf5ff" emissive="#a9d8ff" emissiveIntensity={1.8} /></mesh>
       <mesh position={[0, 0.19, 0.5]}><boxGeometry args={[1.72, 0.1, 0.9]} /><meshStandardMaterial color="#20252b" metalness={0.45} /></mesh>
       {wheels && [-1, 1].flatMap((side) => [-1, 1].map((axle, i) => (
         <group key={`${side}-${axle}`} ref={(el) => { wheelRefs.current[i * 2 + (side === 1 ? 1 : 0)] = el; }} position={[side * 0.94, 0.28, axle * (isHatch ? 0.99 : 1.12)]}>
@@ -158,8 +165,15 @@ export function RoadWorld({ weather, time, buildings }) {
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[(j - 5.5) * 18, -0.185, n * 28]}><planeGeometry args={[5, 0.12]} /><meshBasicMaterial color="#c8c0a3" transparent opacity={0.56} /></mesh>
             </group>
           ))}
+          {[-3.05, 3.05].map((offset) => (
+            <group key={`edge-${offset}`}>
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[n * 28 + offset, -0.182, 0]}><planeGeometry args={[0.09, 240]} /><meshBasicMaterial color="#f1e6b7" transparent opacity={0.8} /></mesh>
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.182, n * 28 + offset]}><planeGeometry args={[240, 0.09]} /><meshBasicMaterial color="#f1e6b7" transparent opacity={0.8} /></mesh>
+            </group>
+          ))}
         </group>
       ))}
+      <Crosswalks />
       <Instances buildings={buildings} />
       <StreetDetails night={night} />
       <TrafficSignals />
@@ -174,7 +188,6 @@ export function RoadWorld({ weather, time, buildings }) {
   );
 }
 
-function Instances({ buildings }) {
   const mesh = useRef();
   useEffect(() => {
     if (!mesh.current) return;
@@ -190,6 +203,21 @@ function Instances({ buildings }) {
     if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
   }, [buildings]);
   return <instancedMesh ref={mesh} args={[undefined, undefined, buildings.length]} castShadow receiveShadow><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial roughness={0.82} metalness={0.08} /></instancedMesh>;
+}
+
+function Crosswalks() {
+  const intersections = [-84, -28, 28, 84];
+  return (
+    <group>
+      {intersections.flatMap((road) => [-1, 1].map((side) => (
+        <group key={`${road}-${side}`} position={[road + side * 6.2, -0.174, road]}>
+          {Array.from({ length: 7 }, (_, i) => (
+            <mesh key={i} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, (i - 3) * 0.65]}><planeGeometry args={[1.4, 0.28]} /><meshBasicMaterial color="#dddcd2" transparent opacity={0.72} /></mesh>
+          ))}
+        </group>
+      )))}
+    </group>
+  );
 }
 
 function TrafficSignals() {
@@ -524,7 +552,7 @@ function GarageScreen({ save, car, index, setIndex, onPaint, onWheels, onBuy, on
   return (
     <motion.div className="overlay garage-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <header className="topbar subpage-top"><button className="back-button" onClick={onBack}><ArrowLeft size={17} /> BACK TO CLUB</button><div className="page-title"><span>YOUR COLLECTION</span><small>GARAGE & CUSTOMISATION</small></div><div className="credits"><Coins size={16} /><strong>{save.coins.toLocaleString()}</strong><small>CR</small></div></header>
-      <div className="gar3age-layout">
+      <div className="garage-layout">
         <div className="garage-side"><div className="eyebrow">01 / 08 <i /> VEHICLE SELECT</div><h1>{car.name.split(' ')[0]}<br /><em>{car.name.split(' ').slice(1).join(' ')}</em></h1><span className="type-pill">{car.type}</span><p className="garage-description">Designed for the city. Tuned for the road. Find the drive that feels like yours.</p><div className="specs">{[['TOP SPEED', car.top, 'km/h'], ['ACCELERATION', car.accel.toFixed(1), 'G'], ['BRAKING', car.brake.toFixed(1), 'G'], ['HANDLING', car.handling.toFixed(1), '/10'], ['WEIGHT', car.weight.toLocaleString(), 'kg']].map(([label, value, unit]) => <div key={label} className="spec-row"><span>{label}</span><div className="spec-bar"><i style={{ width: `${Math.min(96, Number(value) / (label === 'TOP SPEED' ? 2.5 : label === 'WEIGHT' ? 22 : 0.1))}%` }} /></div><strong>{value}<small> {unit}</small></strong></div>)}</div>
           <div className="garage-controls"><button className="circle-arrow" onClick={() => move(-1)}><ChevronLeft /></button><div className="car-pagination">{CARS.map((_, i) => <button key={i} className={index === i ? 'selected' : ''} onClick={() => setIndex(i)} aria-label={`Select vehicle ${i + 1}`} />)}</div><button className="circle-arrow" onClick={() => move(1)}><ChevronRight /></button></div>
           <button className={`button-primary garage-purchase ${unlocked ? 'selected-car' : ''}`} onClick={() => onBuy(car)}>{unlocked ? <><Check size={16} /> {save.selected === car.id ? 'CURRENTLY SELECTED' : 'SELECT VEHICLE'}</> : <><ShoppingBag size={16} /> UNLOCK FOR {car.price.toLocaleString()} CR</>}</button>
