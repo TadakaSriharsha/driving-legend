@@ -188,6 +188,7 @@ export function RoadWorld({ weather, time, buildings }) {
   );
 }
 
+function Instances({ buildings }) {
   const mesh = useRef();
   useEffect(() => {
     if (!mesh.current) return;
