@@ -66,6 +66,7 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, transmission, sp
   const driftIdle = useRef(0);
   const driftCombo = useRef(1);
   const driftScoreBank = useRef(0);
+  const driftRunScore = useRef(0);
   useEffect(() => { finished.current = false; }, [careerStage]);
   const stats = { top: car.top * 0.2778, accel: car.accel * 0.95 * (1 + (upgrade?.engine || 0) * 0.11), brake: car.brake * 2.1 + (upgrade?.brakes || 0) * 3.2, steering: 0.44 + car.handling * 0.038 + (upgrade?.handling || 0) * 0.09 };
 
@@ -177,6 +178,7 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, transmission, sp
       const rpm = Math.min(8500, Math.round(900 + gearRatio * 6500 + (input.forward ? 250 : 0)));
       const earnedDriftPoints = Math.floor(driftScoreBank.current);
       driftScoreBank.current -= earnedDriftPoints;
+      driftRunScore.current += earnedDriftPoints;
       onTelemetry({
         speed: Math.round(speed * 3.6),
         rpm,
@@ -199,7 +201,8 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, transmission, sp
             : null;
       const rotationError = Math.abs(rotation.y);
       const reachedParking = mode === 'parking' && Math.abs(pos.x - 2.2) < 1.45 && Math.abs(pos.z + 12) < 2.6 && speed < 0.65 && rotationError < 0.12;
-      if (!finished.current && ((finish && carPosition.distanceTo(finish) < 5) || reachedParking)) {
+      const reachedDriftGoal = mode === 'drift' && driftRunScore.current >= 1500;
+      if (!finished.current && ((finish && carPosition.distanceTo(finish) < 5) || reachedParking || reachedDriftGoal)) {
         finished.current = true;
         onFinish(careerStage);
       }
@@ -232,6 +235,7 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, transmission, sp
         driftIdle.current = 0;
         driftCombo.current = 1;
         driftScoreBank.current = 0;
+        driftRunScore.current = 0;
       }
       if (event.key.toLowerCase() === 'e') input.shiftUp = true;
       if (event.key.toLowerCase() === 'q') input.shiftDown = true;
