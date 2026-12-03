@@ -173,7 +173,25 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, transmission, sp
     telemetryClock.current += delta;
     if (telemetryClock.current > 0.12) {
       telemetryClock.current = 0;
-      onTelemetry({ speed: Math.round(speed * 3.6), rpm: Math.min(8500, Math.round(900 + speed * 230 + (input.forward ? 700 : 0))), x: pos.x, z: pos.z, steering: turn, nitro: nitroCharge.current, boosting, distance: lastPos.current.distanceTo(carPosition) });
+      const gearRatio = THREE.MathUtils.clamp(speed / Math.max(gearTopSpeed, 1), 0, 1);
+      const rpm = Math.min(8500, Math.round(900 + gearRatio * 6500 + (input.forward ? 250 : 0)));
+      const earnedDriftPoints = Math.floor(driftScoreBank.current);
+      driftScoreBank.current -= earnedDriftPoints;
+      onTelemetry({
+        speed: Math.round(speed * 3.6),
+        rpm,
+        gear: forwardSpeed < -1 ? 'R' : speed < 0.8 ? 'N' : car.type === 'ELECTRIC' ? 'D' : gear.current,
+        x: pos.x,
+        z: pos.z,
+        steering: turn,
+        nitro: nitroCharge.current,
+        boosting,
+        drifting,
+        driftAngle: Math.round(driftAngle),
+        driftCombo: driftCombo.current,
+        driftPoints: earnedDriftPoints,
+        distance: lastPos.current.distanceTo(carPosition),
+      });
       lastPos.current.copy(carPosition);
       const finish = mode === 'trial' ? new THREE.Vector3(0, 0, -65)
         : mode === 'career' ? new THREE.Vector3(0, 0, -36 - careerStage * 36)
@@ -208,7 +226,15 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, transmission, sp
         previousZ.current = 0;
         lastPos.current.set(0, 0, 0);
         finished.current = false;
+        nitroCharge.current = 100;
+        gear.current = 1;
+        driftDuration.current = 0;
+        driftIdle.current = 0;
+        driftCombo.current = 1;
+        driftScoreBank.current = 0;
       }
+      if (event.key.toLowerCase() === 'e') input.shiftUp = true;
+      if (event.key.toLowerCase() === 'q') input.shiftDown = true;
     };
     const keyUp = (event) => {
       if (event.key.toLowerCase() === 'w' || event.key === 'ArrowUp') input.forward = false;
@@ -218,6 +244,8 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, transmission, sp
       if (event.key === ' ') input.handbrake = false;
       if (event.key === 'Shift') input.nitro = false;
       if (event.key.toLowerCase() === 'h') input.horn = false;
+      if (event.key.toLowerCase() === 'e') input.shiftUp = false;
+      if (event.key.toLowerCase() === 'q') input.shiftDown = false;
     };
     const clearInput = () => {
       Object.keys(input).forEach((key) => { input[key] = false; });
