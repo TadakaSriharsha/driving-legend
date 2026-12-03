@@ -132,7 +132,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .garage-rotate { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 7px; color: #a6b0b1; font-size: 8px; letter-spacing: 1.2px; }
 .settings-screen { background: rgba(7, 13, 18, .78); backdrop-filter: blur(5px); }
 .settings-badge { display: flex; align-items: center; gap: 8px; color: #a8b4b8; font-size: 8px; letter-spacing: 1px; }
-.settings-panel { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -46%); width: min(620px, calc(100% - 40px)); padding: 27px 32px; background: rgba(14, 23, 29, .94); border: 1px solid rgba(222, 234, 236, .15); box-shadow: 0 28px 90px rgba(0, 0, 0, .4); }
+.settings-panel { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -46%); width: min(620px, calc(100% - 40px)); max-height: calc(100% - 120px); overflow-y: auto; padding: 27px 32px; background: rgba(14, 23, 29, .94); border: 1px solid rgba(222, 234, 236, .15); box-shadow: 0 28px 90px rgba(0, 0, 0, .4); }
 .settings-panel h2 { margin: 0 0 17px; color: var(--orange); font-size: 9px; letter-spacing: 1.8px; }
 .setting-row { display: flex; justify-content: space-between; align-items: center; gap: 20px; min-height: 70px; border-top: 1px solid rgba(222, 234, 236, .1); }
 .setting-row > div:first-child { display: flex; flex-direction: column; gap: 6px; }
@@ -145,7 +145,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .toggle i { display: block; width: 14px; height: 14px; border-radius: 50%; background: #95a3a6; transition: transform .15s, background .15s; }
 .toggle.on { border-color: #df8d6e; background: rgba(255, 113, 75, .28); }
 .toggle.on i { transform: translateX(17px); background: var(--orange-bright); }
-.settings-note { position: absolute; top: calc(50% + 235px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; white-space: nowrap; color: #8e9ba0; font-size: 9px; }
+.settings-note { position: absolute; bottom: 25px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; white-space: nowrap; color: #8e9ba0; font-size: 9px; }
 .settings-note svg { color: #aab5b7; }
 .profile-panel, .leaderboard-panel { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -43%); width: min(720px, calc(100% - 38px)); background: rgba(13, 22, 28, .93); border: 1px solid var(--line); padding: 32px; }
 .profile-panel { display: grid; grid-template-columns: 76px 1fr 150px; gap: 16px; align-items: center; }
@@ -236,6 +236,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .desktop-controls { display: flex; align-items: end; gap: 7px; }
 .steer-pair { display: flex; gap: 5px; margin-right: 6px; }
 .steer-pair button { width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid rgba(227, 237, 239, .3); background: rgba(9, 17, 21, .63); touch-action: none; user-select: none; }
+.gear-pair { display: flex; gap: 4px; margin-right: 4px; }
+.gear-pedal { min-width: 37px; color: #b7d9e2; border-color: rgba(133, 201, 218, .42); font-family: 'Barlow Condensed', sans-serif; font-size: 18px; }
+.gear-pedal small { display: block; color: #9ba9ad; font: 5px 'DM Sans', sans-serif; letter-spacing: .7px; }
 .steer-pair button:active, .pedal:active { background: rgba(255, 113, 75, .45); transform: translateY(2px) scale(.96); }
 .steer-pair svg { width: 18px; }
 .pedal { height: 50px; min-width: 58px; border: 1px solid rgba(227, 237, 239, .32); background: rgba(9, 17, 21, .72); font-size: 7px; letter-spacing: .7px; touch-action: none; user-select: none; transition: background .12s, transform .12s; }
@@ -248,6 +251,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .steering-wheel { position: absolute; left: 40px; bottom: 110px; pointer-events: auto; width: 95px; height: 95px; border: 7px solid rgba(229, 236, 235, .6); border-radius: 50%; display: grid; place-items: center; color: white; background: rgba(0, 0, 0, .2); touch-action: none; user-select: none; transform: rotate(var(--steer-angle, 0deg)); transition: transform .08s linear; }
 .steering-wheel div { font-size: 37px; }.steering-wheel small { position: absolute; bottom: -19px; font-size: 7px; letter-spacing: 1px; }
 .collision-warning { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1px solid rgba(255, 95, 74, .6); background: rgba(51, 17, 15, .84); color: #ffb49a; font-size: 9px; letter-spacing: 1px; }
+.drift-indicator { position: absolute; top: 26%; left: 50%; transform: translateX(-50%); min-width: 154px; padding: 8px 13px; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 3px 13px; border: 1px solid rgba(91, 220, 244, .58); background: rgba(4, 17, 23, .78); box-shadow: 0 0 24px rgba(35, 185, 218, .16); text-align: left; }
+.drift-indicator span { grid-column: 1 / -1; color: #8ee9f2; font-size: 7px; letter-spacing: 1.4px; }
+.drift-indicator strong { color: #f0fcff; font-family: 'Barlow Condensed', sans-serif; font-size: 25px; line-height: 1; }
+.drift-indicator small { color: #a4dbe2; font-size: 8px; letter-spacing: .8px; }
 .pause-scrim { position: absolute; inset: 0; z-index: 5; pointer-events: auto; display: grid; place-items: center; background: rgba(5, 10, 14, .63); backdrop-filter: blur(5px); }
 .pause-panel { width: min(370px, calc(100% - 36px)); padding: 29px; background: rgba(13, 22, 28, .97); border: 1px solid rgba(222, 234, 236, .2); box-shadow: 0 25px 90px rgba(0, 0, 0, .45); }
 .pause-panel h2 { margin: 15px 0 8px; font-family: 'Barlow Condensed', sans-serif; font-size: 34px; letter-spacing: .7px; }
@@ -306,7 +313,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .setting-row { min-height: 65px; }
   .setting-row small { font-size: 8px; }
   .option-group button { padding: 7px 6px; font-size: 7px; }
-  .settings-note { top: calc(50% + 210px); font-size: 8px; }
+  .settings-note { bottom: 12px; font-size: 8px; }
   .garage-layout { display: block; height: calc(100% - 65px); overflow: auto; padding: 24px 7% 58px; }
   .garage-side { width: 100%; max-width: 385px; }
   .garage-side h1 { font-size: 54px; }
@@ -351,6 +358,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .steer-pair button { width: 37px; height: 42px; }
   .desktop-controls { gap: 4px; }
   .steer-pair { gap: 4px; margin-right: 0; }
+  .gear-pair { gap: 3px; margin-right: 0; }
+  .gear-pedal { min-width: 34px; }
   .pedal { height: 46px; min-width: 40px; font-size: 5.5px; }
   .handbrake-pedal { min-width: 42px; }
   .horn-pedal { min-width: 40px; }
@@ -365,5 +374,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .steer-pair { gap: 3px; }
   .pedal { min-width: 34px; padding: 0 3px; font-size: 5px; }
   .handbrake-pedal, .horn-pedal, .nitro-pedal { min-width: 34px; }
+  .gear-pedal { min-width: 29px; }
   .accel-pedal { min-width: 47px; }
 }
