@@ -26,6 +26,7 @@ const MODES = [
   { id: 'parking', title: 'Parking challenge', subtitle: 'Precision is everything.', icon: Map, tag: '90 SEC' },
   { id: 'traffic', title: 'Traffic run', subtitle: 'Read the road ahead.', icon: Shield, tag: 'RULES APPLY' },
   { id: 'trial', title: 'Time trial', subtitle: 'Beat the clock. Own the line.', icon: Clock3, tag: '2 MIN' },
+  { id: 'drift', title: 'Drift trial', subtitle: 'Link clean slides. Chase the combo.', icon: Gauge, tag: '90 SEC' },
   { id: 'career', title: 'Career', subtitle: 'Build your driving legacy.', icon: Award, tag: '3 MISSIONS' },
 ];
 const COLORS = ['#f05b35', '#50a8ff', '#50dfb3', '#f4c84b', '#a18cff', '#edf0f4', '#292e34', '#e77d92'];
@@ -398,7 +399,7 @@ function App() {
   }, []);
   const startGame = useCallback((nextMode) => {
     setMode(nextMode);
-    setTimeLeft(nextMode === 'free' ? 0 : nextMode === 'parking' ? 90 : nextMode === 'trial' ? 120 : 150);
+    setTimeLeft(nextMode === 'free' ? 0 : nextMode === 'parking' || nextMode === 'drift' ? 90 : nextMode === 'trial' ? 120 : 150);
     setScore(0);
     setCareerStage(0);
     setTelemetry({ speed: 0, rpm: 900, gear: 'N', x: 0, z: 0, steering: 0, nitro: 100, boosting: false, drifting: false, driftAngle: 0, driftCombo: 1 });
@@ -534,11 +535,11 @@ function MenuScreen({ save, onStart, onScreen }) {
         <motion.h1 initial={{ x: -25, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.23 }}>MASTER THE ROAD.<br /><em>OWN THE DRIVE.</em></motion.h1>
         <p>Every street has a story. Make yours legendary.</p>
         <div className="hero-actions"><button className="button-primary" onClick={() => onStart('free')}><Play size={16} fill="currentColor" /> START DRIVING <span>↗</span></button><button className="button-secondary" onClick={() => onScreen('garage')}><Wrench size={15} /> VISIT GARAGE</button></div>
-        <div className="hero-meta"><span><span className="meta-number">08</span> ORIGINAL RIDES</span><i /><span><span className="meta-number">05</span> WAYS TO DRIVE</span><i /><span><span className="meta-number">{save.completed.length}</span> MISSIONS CLEARED</span></div>
+        <div className="hero-meta"><span><span className="meta-number">08</span> ORIGINAL RIDES</span><i /><span><span className="meta-number">06</span> WAYS TO DRIVE</span><i /><span><span className="meta-number">{save.completed.length}</span> MISSIONS CLEARED</span></div>
       </section>
       <div className="hero-car-label"><div className="label-line" /><small>YOUR CURRENT RIDE</small><strong>{(CARS.find((c) => c.id === save.selected) || CARS[0]).name}</strong><span>01 / 08 <ArrowUp size={12} /></span></div>
       <section className="mode-dock">
-        <div className="dock-heading"><span>CHOOSE YOUR DRIVE</span><small>01 — 05</small></div>
+        <div className="dock-heading"><span>CHOOSE YOUR DRIVE</span><small>01 — 06</small></div>
         <div className="mode-cards">{MODES.map((item, i) => { const Icon = item.icon; return <motion.button key={item.id} className="mode-card" onClick={() => onStart(item.id)} initial={reduceMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} whileHover={reduceMotion ? undefined : { y: -5, scale: 1.025, transition: { duration: 0.16 } }} whileTap={reduceMotion ? undefined : { scale: 0.98 }} transition={reduceMotion ? { duration: 0 } : { duration: 0.38, delay: 0.18 + i * 0.07, ease: 'easeOut' }}><div className="mode-card-top"><Icon size={16} /><small>{item.tag}</small></div><strong>{item.title}</strong><span>{item.subtitle}</span><div className="mode-card-bottom"><span>0{i + 1}</span><ChevronRight size={14} /></div></motion.button>; })}</div>
       </section>
       <div className="menu-footer"><span>© DRIVE LEGENDS MOTOR CLUB</span><span className="footer-mid"><span className="status-dot" /> CITY SERVICES ONLINE</span><span>BUILD 1.0.4 <b>·</b> <button onClick={() => onScreen('settings')}>SUPPORT</button></span></div>
