@@ -24,15 +24,17 @@ directory with a static web server.
 - **S / Down:** brake, then reverse
 - **A / Left** and **D / Right:** steer
 - **Space:** handbrake
+- **Hold Shift while accelerating:** nitro boost (recharges when not in use)
 - **H:** horn
 - **C:** cycle chase, cockpit, hood, and top-down cameras
 - **R:** reset the car
 - **Escape:** pause
 
 Touch controls are shown in-game and include steering, handbrake, horn, brake,
-and accelerator. Enable the optional on-screen steering wheel in Settings and
-drag it left or right to steer. Steering is less sensitive at higher speeds,
-and wet roads reduce tire grip.
+accelerator, and nitro. Boost adds acceleration and top speed, drains while
+active, and recharges automatically. Enable the optional on-screen steering
+wheel in Settings and drag it left or right to steer. Steering is less
+sensitive at higher speeds, and wet roads reduce tire grip.
 
 Free Drive is unlimited. Parking, Traffic, Time Trial, and Career runs have
 timers and route/parking objectives. Credits, XP, unlocked cars, tuning, paint,

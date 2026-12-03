@@ -221,6 +221,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .timer-card strong { grid-column: 1; font-family: 'Barlow Condensed', sans-serif; font-size: 25px; letter-spacing: 1.4px; }
 .timer-card strong.urgent { color: #ff6d55; }
 .timer-card > span { grid-column: 1 / -1; color: #d1d9d8; font-size: 7px; letter-spacing: .8px; }
+.nitro-card { padding: 10px 12px; background: rgba(8, 15, 20, .77); border: 1px solid rgba(81, 206, 245, .3); transition: border-color .2s, box-shadow .2s; }
+.nitro-card.boosting { border-color: rgba(81, 206, 245, .82); box-shadow: 0 0 18px rgba(50, 193, 239, .2); }
+.nitro-label { display: flex; justify-content: space-between; align-items: center; color: #d8edf2; font-size: 8px; letter-spacing: .8px; }
+.nitro-label > span { display: flex; align-items: center; gap: 5px; color: #75dffa; }
+.nitro-label strong { font-family: 'Barlow Condensed', sans-serif; font-size: 15px; }
+.nitro-meter { height: 4px; margin: 8px 0 6px; overflow: hidden; background: rgba(203, 226, 232, .15); }
+.nitro-meter i { display: block; height: 100%; background: linear-gradient(90deg, #39aee2, #8bf3ff); transition: width .12s linear; }
+.nitro-card > small { color: #8ca4aa; font-size: 6px; letter-spacing: 1px; }
 .game-bottom { position: absolute; left: 4.3%; right: 4.3%; bottom: 22px; display: flex; align-items: end; justify-content: space-between; }
 .control-hint { color: #c1cccd; font-size: 7px; letter-spacing: 1px; text-shadow: 0 2px 5px #000; }
 .control-hint span { color: #fff; border: 1px solid rgba(241, 246, 245, .44); padding: 4px 5px; font-size: 7px; margin-right: 4px; }
@@ -234,6 +242,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pedal span { display: block; margin-top: 2px; color: #9ba9ad; font-size: 6px; }
 .handbrake-pedal { min-width: 63px; color: #f0c283; border-color: rgba(240, 194, 131, .45); }
 .horn-pedal { min-width: 50px; display: flex; align-items: center; justify-content: center; gap: 3px; color: #bdd9f0; border-color: rgba(125, 185, 225, .42); }
+.nitro-pedal { min-width: 56px; display: flex; align-items: center; justify-content: center; gap: 3px; color: #8cecff; border-color: rgba(81, 206, 245, .56); }
+.nitro-pedal.active { background: rgba(56, 184, 225, .32); box-shadow: 0 0 13px rgba(56, 184, 225, .28); }
 .accel-pedal { min-width: 74px; display: flex; align-items: center; justify-content: center; gap: 4px; border-color: rgba(85, 224, 181, .55); color: #95f2d3; }
 .steering-wheel { position: absolute; left: 40px; bottom: 110px; pointer-events: auto; width: 95px; height: 95px; border: 7px solid rgba(229, 236, 235, .6); border-radius: 50%; display: grid; place-items: center; color: white; background: rgba(0, 0, 0, .2); touch-action: none; user-select: none; transform: rotate(var(--steer-angle, 0deg)); transition: transform .08s linear; }
 .steering-wheel div { font-size: 37px; }.steering-wheel small { position: absolute; bottom: -19px; font-size: 7px; letter-spacing: 1px; }
@@ -344,6 +354,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .pedal { height: 46px; min-width: 40px; font-size: 5.5px; }
   .handbrake-pedal { min-width: 42px; }
   .horn-pedal { min-width: 40px; }
+  .nitro-pedal { min-width: 40px; }
   .accel-pedal { min-width: 58px; }
   .collision-warning { top: 66px; font-size: 8px; }
+}
+@media (max-width: 420px) {
+  .game-bottom { left: 8px; right: 8px; }
+  .steer-pair button { width: 31px; }
+  .desktop-controls { gap: 3px; }
+  .steer-pair { gap: 3px; }
+  .pedal { min-width: 34px; padding: 0 3px; font-size: 5px; }
+  .handbrake-pedal, .horn-pedal, .nitro-pedal { min-width: 34px; }
+  .accel-pedal { min-width: 47px; }
 }

@@ -54,6 +54,9 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
   const finished = useRef(false);
   const previousZ = useRef(0);
   const speedingTime = useRef(0);
+  const nitroCharge = useRef(100);
+  const nitroFlame = useRef();
+  const nitroLight = useRef();
   useEffect(() => { finished.current = false; }, [careerStage]);
   const stats = { top: car.top * 0.2778, accel: car.accel * 0.95 * (1 + (upgrade?.engine || 0) * 0.11), brake: car.brake * 2.1 + (upgrade?.brakes || 0) * 3.2, steering: 0.44 + car.handling * 0.038 + (upgrade?.handling || 0) * 0.09 };
 
@@ -67,10 +70,19 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
     side.current.set(1, 0, 0).applyQuaternion(quat);
     const forwardSpeed = vel.x * forward.current.x + vel.z * forward.current.z;
     const speed = Math.hypot(vel.x, vel.z);
+    const boosting = input.nitro && input.forward && nitroCharge.current > 0 && speed > 1;
+    nitroCharge.current = THREE.MathUtils.clamp(nitroCharge.current + (boosting ? -24 : 8) * delta, 0, 100);
+    if (nitroFlame.current) {
+      nitroFlame.current.visible = boosting;
+      nitroFlame.current.scale.y = 0.8 + Math.sin(state.clock.elapsedTime * 28) * 0.18;
+    }
+    if (nitroLight.current) nitroLight.current.intensity = boosting ? 3.5 : 0;
     const acceleration = stats.accel;
-    if (input.forward && forwardSpeed < stats.top) {
-      const throttleLimit = THREE.MathUtils.clamp(1 - Math.max(0, forwardSpeed) / stats.top, 0.08, 1);
-      rb.applyImpulse({ x: forward.current.x * acceleration * throttleLimit * delta * rb.mass(), y: 0, z: forward.current.z * acceleration * throttleLimit * delta * rb.mass() }, true);
+    const speedLimit = stats.top + (boosting ? 9.5 : 0);
+    if (input.forward && forwardSpeed < speedLimit) {
+      const throttleLimit = THREE.MathUtils.clamp(1 - Math.max(0, forwardSpeed) / speedLimit, 0.08, 1);
+      const boostMultiplier = boosting ? 1.65 : 1;
+      rb.applyImpulse({ x: forward.current.x * acceleration * boostMultiplier * throttleLimit * delta * rb.mass(), y: 0, z: forward.current.z * acceleration * boostMultiplier * throttleLimit * delta * rb.mass() }, true);
     }
     if (input.reverse) {
       if (forwardSpeed > 1.2) rb.applyImpulse({ x: -forward.current.x * stats.brake * delta * rb.mass(), y: 0, z: -forward.current.z * stats.brake * delta * rb.mass() }, true);
@@ -125,7 +137,7 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
     telemetryClock.current += delta;
     if (telemetryClock.current > 0.12) {
       telemetryClock.current = 0;
-      onTelemetry({ speed: Math.round(speed * 3.6), rpm: Math.min(8500, Math.round(900 + speed * 230 + (input.forward ? 700 : 0))), x: pos.x, z: pos.z, steering: turn, distance: lastPos.current.distanceTo(carPosition) });
+      onTelemetry({ speed: Math.round(speed * 3.6), rpm: Math.min(8500, Math.round(900 + speed * 230 + (input.forward ? 700 : 0))), x: pos.x, z: pos.z, steering: turn, nitro: nitroCharge.current, boosting, distance: lastPos.current.distanceTo(carPosition) });
       lastPos.current.copy(carPosition);
       const finish = mode === 'trial' ? new THREE.Vector3(0, 0, -65)
         : mode === 'career' ? new THREE.Vector3(0, 0, -36 - careerStage * 36)
@@ -150,6 +162,7 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
       if (event.key.toLowerCase() === 'a' || event.key === 'ArrowLeft') input.left = true;
       if (event.key.toLowerCase() === 'd' || event.key === 'ArrowRight') input.right = true;
       if (event.key === ' ') input.handbrake = true;
+      if (event.key === 'Shift') input.nitro = true;
       if (event.key.toLowerCase() === 'h') input.horn = true;
       if (event.key.toLowerCase() === 'r') {
         body.current?.setTranslation({ x: 0, y: 1.2, z: 0 }, true);
@@ -167,6 +180,7 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
       if (event.key.toLowerCase() === 'a' || event.key === 'ArrowLeft') input.left = false;
       if (event.key.toLowerCase() === 'd' || event.key === 'ArrowRight') input.right = false;
       if (event.key === ' ') input.handbrake = false;
+      if (event.key === 'Shift') input.nitro = false;
       if (event.key.toLowerCase() === 'h') input.horn = false;
     };
     const clearInput = () => {
@@ -185,7 +199,14 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
 
   return <RigidBody ref={body} colliders={false} position={[0, 1.2, 0]} mass={car.weight / 1000} linearDamping={0.12} angularDamping={2.2} enabledRotations={[false, true, false]} ccd onCollisionEnter={({ other }) => { if (other.rigidBodyObject?.userData?.kind === 'building') onCollision('obstacle'); }}>
     <CuboidCollider args={[0.95, 0.46, 1.8]} />
-    <group position={[0, -0.1, 0]}><CarModel color={paint || car.color} type={car.type} wheelStyle={wheelStyle} wheelSpeed={speed / 3.6} steering={steering} /></group>
+    <group position={[0, -0.1, 0]}>
+      <CarModel color={paint || car.color} type={car.type} wheelStyle={wheelStyle} wheelSpeed={speed / 3.6} steering={steering} />
+      <mesh ref={nitroFlame} position={[0, 0.12, 1.95]} rotation={[Math.PI / 2, 0, 0]} visible={false}>
+        <coneGeometry args={[0.17, 0.85, 8]} />
+        <meshBasicMaterial color="#59dfff" transparent opacity={0.82} />
+      </mesh>
+      <pointLight ref={nitroLight} position={[0, 0.2, 2.15]} color="#43dfff" intensity={0} distance={5} />
+    </group>
   </RigidBody>;
 }
 
