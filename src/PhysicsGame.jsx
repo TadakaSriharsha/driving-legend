@@ -284,7 +284,7 @@ function BuildingColliders({ buildings }) {
   return <>{buildings.map((building, index) => <RigidBody key={index} type="fixed" position={building.position} colliders={false} userData={{ kind: 'building' }}><CuboidCollider args={[building.scale[0] / 2, building.scale[1] / 2, building.scale[2] / 2]} /></RigidBody>)}</>;
 }
 
-export default function PhysicsGame({ car, save, mode, speed, steering, careerStage, onTelemetry, onCollision, onRuleViolation, onFinish, cameraMode, paused }) {
+export default function PhysicsGame({ car, save, mode, transmission, speed, steering, careerStage, onTelemetry, onCollision, onRuleViolation, onFinish, cameraMode, paused }) {
   const playerPosition = useRef([0, 1, 0]);
   const upgrades = save.upgrades[car.id] || {};
   const buildings = useMemo(createCityBuildings, []);
@@ -295,7 +295,7 @@ export default function PhysicsGame({ car, save, mode, speed, steering, careerSt
     <Physics gravity={[0, -9.81, 0]} timeStep="vary" paused={paused}>
       <RigidBody type="fixed" position={[0, -0.52, 0]} userData={{ kind: 'ground' }}><CuboidCollider args={[120, 0.25, 120]} /></RigidBody>
       <BuildingColliders buildings={buildings} />
-      <DrivingCar car={car} paint={save.paint[car.id] || car.color} wheelStyle={save.wheels[car.id] || 'Alloy'} upgrade={upgrades} weather={save.settings.weather} speed={speed} steering={steering} cameraMode={cameraMode} mode={mode} careerStage={careerStage} paused={paused} positionRef={playerPosition} onTelemetry={onTelemetry} onCollision={onCollision} onRuleViolation={onRuleViolation} onFinish={onFinish} />
+      <DrivingCar car={car} paint={save.paint[car.id] || car.color} wheelStyle={save.wheels[car.id] || 'Alloy'} upgrade={upgrades} weather={save.settings.weather} transmission={transmission} speed={speed} steering={steering} cameraMode={cameraMode} mode={mode} careerStage={careerStage} paused={paused} positionRef={playerPosition} onTelemetry={onTelemetry} onCollision={onCollision} onRuleViolation={onRuleViolation} onFinish={onFinish} />
       <Traffic playerPosition={playerPosition} collision={onCollision} paused={paused} />
     </Physics>
     {mode === 'parking' && <ParkingBay />}
