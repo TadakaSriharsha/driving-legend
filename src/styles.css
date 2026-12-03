@@ -62,7 +62,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .mode-dock { position: absolute; right: 5.1%; bottom: 10.1%; width: min(52%, 720px); }
 .dock-heading { height: 27px; display: flex; justify-content: space-between; align-items: flex-start; color: #e4e9e9; font-size: 9px; font-weight: 700; letter-spacing: 1.6px; }
 .dock-heading small { color: #75848a; font-weight: 500; }
-.mode-cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.mode-cards { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
 .mode-card { min-width: 0; height: 124px; padding: 12px 10px 9px; text-align: left; border: 1px solid rgba(218, 231, 235, .14); background: rgba(10, 17, 22, .76); backdrop-filter: blur(15px); transition: transform .17s, border .17s, background .17s; }
 .mode-card:hover { border-color: rgba(255, 113, 75, .72); background: rgba(28, 29, 29, .9); }
 .mode-card-top { display: flex; align-items: center; justify-content: space-between; color: var(--orange); }
@@ -299,7 +299,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .button-primary, .button-secondary { min-height: 41px; padding: 0 12px; font-size: 8px; }
   .hero-car-label { top: 42%; right: 8%; }
   .mode-dock { left: 5%; right: 5%; bottom: 58px; width: auto; }
-  .mode-cards { grid-template-columns: repeat(5, minmax(112px, 1fr)); overflow-x: auto; padding: 0 1px 5px; scrollbar-width: none; }
+  .mode-cards { grid-template-columns: repeat(6, minmax(112px, 1fr)); overflow-x: auto; padding: 0 1px 5px; scrollbar-width: none; }
   .mode-cards::-webkit-scrollbar { display: none; }
   .mode-card { height: 107px; }
   .mode-card > strong { margin-top: 12px; font-size: 13px; }
