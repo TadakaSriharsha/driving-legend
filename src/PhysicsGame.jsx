@@ -44,7 +44,9 @@ function Traffic({ playerPosition, collision, paused }) {
   return <>{cars.map((car, i) => <TrafficCar key={i} {...car} index={i} positions={positions} />)}</>;
 }
 
-function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering, cameraMode, mode, careerStage, paused, positionRef, onTelemetry, onCollision, onRuleViolation, onFinish }) {
+const GEAR_SPEED_FACTORS = [0.2, 0.36, 0.53, 0.7, 0.86, 1];
+
+function DrivingCar({ car, paint, wheelStyle, upgrade, weather, transmission, speed, steering, cameraMode, mode, careerStage, paused, positionRef, onTelemetry, onCollision, onRuleViolation, onFinish }) {
   const body = useRef();
   const { camera } = useThree();
   const forward = useRef(new THREE.Vector3());
@@ -57,6 +59,13 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
   const nitroCharge = useRef(100);
   const nitroFlame = useRef();
   const nitroLight = useRef();
+  const gear = useRef(1);
+  const previousShiftUp = useRef(false);
+  const previousShiftDown = useRef(false);
+  const driftDuration = useRef(0);
+  const driftIdle = useRef(0);
+  const driftCombo = useRef(1);
+  const driftScoreBank = useRef(0);
   useEffect(() => { finished.current = false; }, [careerStage]);
   const stats = { top: car.top * 0.2778, accel: car.accel * 0.95 * (1 + (upgrade?.engine || 0) * 0.11), brake: car.brake * 2.1 + (upgrade?.brakes || 0) * 3.2, steering: 0.44 + car.handling * 0.038 + (upgrade?.handling || 0) * 0.09 };
 
@@ -70,6 +79,18 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
     side.current.set(1, 0, 0).applyQuaternion(quat);
     const forwardSpeed = vel.x * forward.current.x + vel.z * forward.current.z;
     const speed = Math.hypot(vel.x, vel.z);
+    const manualTransmission = transmission === 'Manual' && car.type !== 'ELECTRIC';
+    const shiftUp = input.shiftUp && !previousShiftUp.current;
+    const shiftDown = input.shiftDown && !previousShiftDown.current;
+    previousShiftUp.current = input.shiftUp;
+    previousShiftDown.current = input.shiftDown;
+    if (manualTransmission) {
+      if (shiftUp) gear.current = Math.min(6, gear.current + 1);
+      if (shiftDown) gear.current = Math.max(1, gear.current - 1);
+    } else {
+      while (gear.current < 6 && speed > stats.top * GEAR_SPEED_FACTORS[gear.current - 1]) gear.current += 1;
+      while (gear.current > 1 && speed < stats.top * GEAR_SPEED_FACTORS[gear.current - 2] * 0.72) gear.current -= 1;
+    }
     const boosting = input.nitro && input.forward && nitroCharge.current > 0 && speed > 1;
     nitroCharge.current = THREE.MathUtils.clamp(nitroCharge.current + (boosting ? -24 : 8) * delta, 0, 100);
     if (nitroFlame.current) {
@@ -78,7 +99,8 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
     }
     if (nitroLight.current) nitroLight.current.intensity = boosting ? 3.5 : 0;
     const acceleration = stats.accel;
-    const speedLimit = stats.top + (boosting ? 9.5 : 0);
+    const gearTopSpeed = stats.top * GEAR_SPEED_FACTORS[gear.current - 1];
+    const speedLimit = (manualTransmission ? gearTopSpeed : stats.top) + (boosting ? 9.5 : 0);
     if (input.forward && forwardSpeed < speedLimit) {
       const throttleLimit = THREE.MathUtils.clamp(1 - Math.max(0, forwardSpeed) / speedLimit, 0.08, 1);
       const boostMultiplier = boosting ? 1.65 : 1;
@@ -96,6 +118,20 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, speed, steering,
       rb.applyTorqueImpulse({ x: 0, y: turn * stats.steering * direction * speedSensitiveSteering * delta, z: 0 }, true);
     }
     const lateral = vel.x * side.current.x + vel.z * side.current.z;
+    const driftAngle = Math.atan2(Math.abs(lateral), Math.max(Math.abs(forwardSpeed), 1)) * (180 / Math.PI);
+    const drifting = speed > 8 && Math.abs(turn) > 0.15 && driftAngle >= 8 && driftAngle <= 48;
+    if (drifting) {
+      driftIdle.current = 0;
+      driftDuration.current += delta;
+      driftCombo.current = Math.min(5, 1 + Math.floor(driftDuration.current / 1.25));
+      driftScoreBank.current += delta * (24 + driftAngle * 1.35) * driftCombo.current;
+    } else {
+      driftIdle.current += delta;
+      if (driftIdle.current > 0.65) {
+        driftDuration.current = 0;
+        driftCombo.current = 1;
+      }
+    }
     const grip = input.handbrake ? 1.15 : (weather === 'Rain' ? 5.2 : 8.2) + (upgrade?.handling || 0) * 0.6;
     rb.applyImpulse({ x: -side.current.x * lateral * grip * delta * rb.mass(), y: 0, z: -side.current.z * lateral * grip * delta * rb.mass() }, true);
     const rollingResistance = input.forward ? 0.035 : 0.12;
