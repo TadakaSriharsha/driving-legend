@@ -34,12 +34,13 @@ directory with a static web server.
 Touch controls are shown in-game and include steering, handbrake, horn, brake,
 accelerator, nitro, and manual gear shifts. Boost adds acceleration and top
 speed, drains while active, and recharges automatically. Score points by
-holding a controlled drift; longer drifts build a combo multiplier. Enable
-Manual transmission in Settings to shift gears yourself, or keep Automatic for
-assisted shifting. Enable the optional on-screen steering wheel in Settings and
-drag it left or right to steer. Steering is less sensitive at higher speeds,
-and wet roads reduce tire grip.
+holding a controlled drift; longer drifts build a combo multiplier. The Drift
+Trial is a 90-second event with a 1,500-point target. Enable Manual transmission
+in Settings to shift gears yourself, or keep Automatic for assisted shifting.
+Enable the optional on-screen steering wheel in Settings and drag it left or
+right to steer. Steering is less sensitive at higher speeds, and wet roads
+reduce tire grip.
 
-Free Drive is unlimited. Parking, Traffic, Time Trial, and Career runs have
-timers and route/parking objectives. Credits, XP, unlocked cars, tuning, paint,
-wheels, and settings are stored in browser `localStorage`.
+Free Drive is unlimited. Parking, Traffic, Time Trial, Drift Trial, and Career
+runs have timed objectives. Credits, XP, unlocked cars, tuning, paint, wheels,
+and settings are stored in browser `localStorage`.
