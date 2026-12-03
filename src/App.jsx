@@ -29,7 +29,7 @@ const MODES = [
   { id: 'career', title: 'Career', subtitle: 'Build your driving legacy.', icon: Award, tag: '3 MISSIONS' },
 ];
 const COLORS = ['#f05b35', '#50a8ff', '#50dfb3', '#f4c84b', '#a18cff', '#edf0f4', '#292e34', '#e77d92'];
-const DEFAULT_SAVE = { coins: 1600, xp: 0, level: 1, unlocked: ['pulse'], selected: 'pulse', paint: {}, wheels: {}, upgrades: {}, completed: [], best: 0, settings: { quality: 'High', weather: 'Clear', time: 'Day', sound: true, wheel: false } };
+const DEFAULT_SAVE = { coins: 1600, xp: 0, level: 1, unlocked: ['pulse'], selected: 'pulse', paint: {}, wheels: {}, upgrades: {}, completed: [], best: 0, settings: { quality: 'High', weather: 'Clear', time: 'Day', sound: true, wheel: false, transmission: 'Automatic' } };
 
 function readSave() {
   try {
@@ -51,7 +51,7 @@ function useSave() {
   return [save, setSave];
 }
 
-export const input = { forward: false, reverse: false, left: false, right: false, steer: 0, handbrake: false, horn: false, nitro: false };
+export const input = { forward: false, reverse: false, left: false, right: false, steer: 0, handbrake: false, horn: false, nitro: false, shiftUp: false, shiftDown: false };
 export function CarModel({ color = '#f05b35', scale = 1, wheels = true, type = 'SPORTS', wheelStyle = 'Alloy', wheelSpeed = 0, steering = 0 }) {
   const wheelRefs = useRef([]);
   const model = useRef();
@@ -377,7 +377,7 @@ function App() {
   const [screen, setScreen] = useState('menu');
   const [mode, setMode] = useState('free');
   const [cameraMode, setCameraMode] = useState(0);
-  const [telemetry, setTelemetry] = useState({ speed: 0, rpm: 900, x: 0, z: 0, steering: 0, nitro: 100, boosting: false });
+  const [telemetry, setTelemetry] = useState({ speed: 0, rpm: 900, gear: 'N', x: 0, z: 0, steering: 0, nitro: 100, boosting: false, drifting: false, driftAngle: 0, driftCombo: 1 });
   const [timeLeft, setTimeLeft] = useState(90);
   const [score, setScore] = useState(0);
   const [warning, setWarning] = useState('');
@@ -401,7 +401,7 @@ function App() {
     setTimeLeft(nextMode === 'free' ? 0 : nextMode === 'parking' ? 90 : nextMode === 'trial' ? 120 : 150);
     setScore(0);
     setCareerStage(0);
-    setTelemetry({ speed: 0, rpm: 900, x: 0, z: 0, steering: 0, nitro: 100, boosting: false });
+    setTelemetry({ speed: 0, rpm: 900, gear: 'N', x: 0, z: 0, steering: 0, nitro: 100, boosting: false, drifting: false, driftAngle: 0, driftCombo: 1 });
     setPaused(false);
     setRunResult(null);
     setRunId((value) => value + 1);
@@ -492,7 +492,7 @@ function App() {
         <Suspense fallback={null}>
           {screen === 'game' ? (
             <Suspense fallback={<Html center><div className="physics-loading">PREPARING THE CITY ENGINE<span /></div></Html>}>
-                <PhysicsGame key={runId} car={selectedCar} save={save} mode={mode} speed={telemetry.speed} steering={telemetry.steering} careerStage={careerStage} paused={paused} cameraMode={cameraMode} onTelemetry={(data) => { setTelemetry(data); if (mode === 'free' && data.distance > 0) setScore((value) => value + Math.round(data.distance * 2)); }} onCollision={handleCollision} onRuleViolation={handleRuleViolation} onFinish={handleFinish} />
+                <PhysicsGame key={runId} car={selectedCar} save={save} mode={mode} transmission={save.settings.transmission} speed={telemetry.speed} steering={telemetry.steering} careerStage={careerStage} paused={paused} cameraMode={cameraMode} onTelemetry={(data) => { setTelemetry(data); const scoreEarned = (mode === 'free' ? Math.round(data.distance * 2) : 0) + Math.round(data.driftPoints || 0); if (scoreEarned > 0) setScore((value) => value + scoreEarned); }} onCollision={handleCollision} onRuleViolation={handleRuleViolation} onFinish={handleFinish} />
             </Suspense>
           ) : (
             <>
