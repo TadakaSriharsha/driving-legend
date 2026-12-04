@@ -53,7 +53,7 @@ function useSave() {
 }
 
 export const input = { forward: false, reverse: false, left: false, right: false, steer: 0, handbrake: false, horn: false, nitro: false, shiftUp: false, shiftDown: false };
-export function CarModel({ color = '#f05b35', scale = 1, wheels = true, type = 'SPORTS', wheelStyle = 'Alloy', wheelSpeed = 0, steering = 0 }) {
+export function CarModel({ color = '#f05b35', scale = 1, wheels = true, type = 'SPORTS', wheelStyle = 'Alloy', wheelSpeed = 0, steering = 0, suspension }) {
   const wheelRefs = useRef([]);
   const model = useRef();
   const isSuv = type === 'SUV';
@@ -67,6 +67,7 @@ export function CarModel({ color = '#f05b35', scale = 1, wheels = true, type = '
       if (!wheel) return;
       wheel.rotation.x -= delta * wheelSpeed / 0.34;
       wheel.rotation.y = index < 2 ? steering * 0.42 : 0;
+      wheel.position.y = 0.28 + (suspension?.[index] || 0);
     });
     if (model.current) model.current.rotation.z = THREE.MathUtils.damp(model.current.rotation.z, -steering * Math.min(Math.abs(wheelSpeed) / 12, 0.055), 6, delta);
   });
