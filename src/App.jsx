@@ -5,10 +5,11 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft, ArrowUp, Award, BatteryCharging, Check, ChevronDown, ChevronLeft, ChevronRight,
   CircleHelp, Clock3, Coins, Gauge, Headphones, Map, Pause, Play, RotateCcw,
-  Settings as SettingsIcon, Shield, ShoppingBag, Volume2,
+  Route, Settings as SettingsIcon, Shield, ShoppingBag, Volume2,
   Wind, Wrench, Zap,
 } from 'lucide-react';
 import * as THREE from 'three';
+import { ACHIEVEMENTS, DAILY_CHALLENGES, DEFAULT_STATS, applyProgress, normalizeProgress } from './progression.js';
 
 const CARS = [
   { id: 'pulse', name: 'Pulse GT', type: 'SPORTS', price: 0, color: '#f05b35', top: 218, accel: 8.2, brake: 9.2, handling: 7.8, weight: 1240 },
@@ -27,19 +28,20 @@ const MODES = [
   { id: 'traffic', title: 'Traffic run', subtitle: 'Read the road ahead.', icon: Shield, tag: 'RULES APPLY' },
   { id: 'trial', title: 'Time trial', subtitle: 'Beat the clock. Own the line.', icon: Clock3, tag: '2 MIN' },
   { id: 'drift', title: 'Drift trial', subtitle: 'Link clean slides. Chase the combo.', icon: Gauge, tag: '90 SEC' },
+  { id: 'highway', title: 'Highway drive', subtitle: 'Open road. Fast lanes.', icon: Route, tag: 'HIGH SPEED' },
   { id: 'career', title: 'Career', subtitle: 'Build your driving legacy.', icon: Award, tag: '3 MISSIONS' },
 ];
 const COLORS = ['#f05b35', '#50a8ff', '#50dfb3', '#f4c84b', '#a18cff', '#edf0f4', '#292e34', '#e77d92'];
-const DEFAULT_SAVE = { coins: 1600, xp: 0, level: 1, unlocked: ['pulse'], selected: 'pulse', paint: {}, wheels: {}, upgrades: {}, completed: [], best: 0, settings: { quality: 'High', weather: 'Clear', time: 'Day', sound: true, wheel: false, transmission: 'Automatic' } };
+const DEFAULT_SAVE = { coins: 1600, xp: 0, level: 1, unlocked: ['pulse'], selected: 'pulse', paint: {}, wheels: {}, upgrades: {}, completed: [], best: 0, stats: DEFAULT_STATS, daily: null, achievements: [], settings: { quality: 'High', weather: 'Clear', time: 'Dynamic', sound: true, wheel: false, transmission: 'Automatic' } };
 
 function readSave() {
   try {
     const stored = JSON.parse(localStorage.getItem('drive-legends-save') || 'null');
-    if (!stored) return DEFAULT_SAVE;
+    if (!stored) return normalizeProgress(DEFAULT_SAVE);
     const save = { ...DEFAULT_SAVE, ...stored, settings: { ...DEFAULT_SAVE.settings, ...stored.settings } };
     save.unlocked = Array.isArray(save.unlocked) ? [...new Set(['pulse', ...save.unlocked.filter((id) => CARS.some((car) => car.id === id))])] : ['pulse'];
     if (!save.unlocked.includes(save.selected)) save.selected = save.unlocked[0];
-    return save;
+    return normalizeProgress(save);
   } catch (error) {
     console.warn('Could not load local driver progress:', error);
     return DEFAULT_SAVE;

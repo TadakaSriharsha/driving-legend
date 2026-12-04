@@ -51,6 +51,7 @@ export function applyProgress(save, update = {}, date = new Date()) {
   const normalized = normalizeProgress(save, date);
   const stats = {
     ...normalized.stats,
+    sessions: normalized.stats.sessions + Math.max(0, update.sessions || 0),
     distanceMeters: normalized.stats.distanceMeters + Math.max(0, update.distance || 0),
     driftPoints: normalized.stats.driftPoints + Math.max(0, update.drift || 0),
     completedMissions: normalized.stats.completedMissions + Math.max(0, update.missions || 0),
@@ -78,7 +79,6 @@ export function applyProgress(save, update = {}, date = new Date()) {
   const xp = normalized.xp + rewardXp;
   return {
     ...normalized,
-    ...update.saveChanges,
     stats: { ...stats, creditsEarned: stats.creditsEarned + rewardCoins },
     daily,
     achievements: unlocked,
