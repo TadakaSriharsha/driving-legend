@@ -41,6 +41,12 @@ Enable the optional on-screen steering wheel in Settings and drag it left or
 right to steer. Steering is less sensitive at higher speeds, and wet roads
 reduce tire grip.
 
-Free Drive is unlimited. Parking, Traffic, Time Trial, Drift Trial, and Career
-runs have timed objectives. Credits, XP, unlocked cars, tuning, paint, wheels,
-and settings are stored in browser `localStorage`.
+Free Drive is unlimited. Parking, Traffic, Time Trial, Drift Trial, Highway,
+and Career runs have timed objectives. Highway Drive asks you to cover 2.5 km
+and hold at least 100 km/h for 15 seconds. The profile tracks daily challenges,
+achievements, driving statistics, XP, and credits. Progress, cars, tuning,
+customisation, and settings are stored in browser `localStorage`.
+
+Choose Day, Night, or Dynamic lighting and Clear, Rain, or Fog weather in
+Settings. Engine, wind, tire, reverse, horn, and boost sounds start after your
+first pointer interaction and can be disabled in Settings.
