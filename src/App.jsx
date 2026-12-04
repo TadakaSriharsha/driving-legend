@@ -147,13 +147,113 @@ export function createCityBuildings() {
   return blocks;
 }
 
-export function RoadWorld({ weather, time, buildings }) {
-  const night = time === 'Night';
-  return (
-    <>
-      <color attach="background" args={[night ? '#111923' : '#9aafb1']} />
-      <fog attach="fog" args={[night ? '#111923' : '#9aafb1', 65, 185]} />
-      <group>
+function DayNightRig({ weather, time, daylight }) {
+  const background = useRef();
+  const fog = useRef();
+  const hemisphere = useRef();
+  const ambient = useRef();
+  const sun = useRef();
+  const warmLight = useRef();
+  const dayColor = useMemo(() => new THREE.Color('#9aafb1'), []);
+  const nightColor = useMemo(() => new THREE.Color('#111923'), []);
+  const daylightColor = useMemo(() => new THREE.Color('#fff1d2'), []);
+  const moonlightColor = useMemo(() => new THREE.Color('#91b5ff'), []);
+  const skyColor = useMemo(() => new THREE.Color(), []);
+  const lightColor = useMemo(() => new THREE.Color(), []);
+
+  useFrame((state) => {
+    const level = time === 'Day' ? 1 : time === 'Night' ? 0 : 0.5 + Math.cos(state.clock.elapsedTime * 0.015) * 0.5;
+    daylight.current = level;
+    skyColor.copy(nightColor).lerp(dayColor, level);
+    lightColor.copy(moonlightColor).lerp(daylightColor, level);
+    if (background.current) background.current.copy(skyColor);
+    if (fog.current) {
+      fog.current.color.copy(skyColor);
+      fog.current.near = weather === 'Fog' ? 9 : weather === 'Rain' ? 40 : 65;
+      fog.current.far = weather === 'Fog' ? 78 : weather === 'Rain' ? 130 : 185;
+    }
+    if (hemisphere.current) hemisphere.current.intensity = 0.42 + level * 0.48;
+    if (ambient.current) ambient.current.intensity = 0.35 + level * 0.6;
+    if (sun.current) {
+      sun.current.intensity = 0.38 + level * 1.05;
+      sun.current.color.copy(lightColor);
+    }
+    if (warmLight.current) warmLight.current.intensity = (1 - level) * 18;
+  });
+
+  return <>
+    <color ref={background} attach="background" args={['#9aafb1']} />
+    <fog ref={fog} attach="fog" args={['#9aafb1', 65, 185]} />
+    <hemisphereLight ref={hemisphere} args={['#d7e8f0', '#34392f', 0.9]} />
+    <ambientLight ref={ambient} intensity={0.95} />
+    <directionalLight ref={sun} position={[25, 45, 10]} intensity={1.4} color="#fff1d2" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-80} shadow-camera-right={80} shadow-camera-top={80} shadow-camera-bottom={-80} />
+    <pointLight ref={warmLight} position={[2, 9, 0]} color="#ff984b" intensity={0} distance={48} />
+  </>;
+}
+
+function DynamicStars({ daylight }) {
+  const group = useRef();
+  useFrame(() => { if (group.current) group.current.visible = daylight.current < 0.22; });
+  return <group ref={group}><Stars radius={180} depth={50} count={700} factor={3} fade speed={0.1} /></group>;
+}
+
+function HighwayMarkings() {
+  const mesh = useRef();
+  const count = 2500;
+  useEffect(() => {
+    if (!mesh.current) return;
+    const marker = new THREE.Object3D();
+    let index = 0;
+    for (let z = 80; z > -19920; z -= 16) for (const x of [-3.6, 3.6]) {
+      marker.position.set(x, -0.184, z);
+      marker.rotation.set(-Math.PI / 2, 0, 0);
+      marker.updateMatrix();
+      mesh.current.setMatrixAt(index, marker.matrix);
+      index += 1;
+    }
+    mesh.current.instanceMatrix.needsUpdate = true;
+  }, []);
+  return <instancedMesh ref={mesh} args={[undefined, undefined, count]}><planeGeometry args={[0.15, 7]} /><meshBasicMaterial color="#e5e0c8" /></instancedMesh>;
+}
+
+function HighwaySign({ position, label }) {
+  return <group position={position}>
+    <mesh position={[0, 2.4, 0]}><cylinderGeometry args={[0.06, 0.08, 4.8, 6]} /><meshStandardMaterial color="#657177" metalness={0.65} /></mesh>
+    <mesh position={[0.65, 4.1, 0]}><boxGeometry args={[2.1, 1.15, 0.12]} /><meshStandardMaterial color="#173b35" metalness={0.18} roughness={0.7} /></mesh>
+    <Html position={[0.65, 4.1, 0.08]} center distanceFactor={10}><div className="highway-sign-label">{label}</div></Html>
+  </group>;
+}
+
+function HighwayEnvironment({ weather, time, playerPosition }) {
+  const daylight = useRef(1);
+  const center = -9900;
+  return <>
+    <DayNightRig weather={weather} time={time} daylight={daylight} />
+    <group>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.26, center]} receiveShadow><planeGeometry args={[80, 20000]} /><meshStandardMaterial color="#252b2d" roughness={0.96} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, center]} receiveShadow><planeGeometry args={[16, 20000]} /><meshStandardMaterial color={weather === 'Rain' ? '#20272b' : '#30363a'} roughness={weather === 'Rain' ? 0.26 : 0.76} metalness={weather === 'Rain' ? 0.16 : 0.03} /></mesh>
+      {[-1, 1].map((side) => <group key={side}>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[side * 8.8, -0.19, center]}><planeGeometry args={[1.8, 20000]} /><meshStandardMaterial color="#626662" roughness={0.9} /></mesh>
+        <mesh position={[side * 9.8, 0.55, center]}><boxGeometry args={[0.18, 0.72, 20000]} /><meshStandardMaterial color="#8c9697" metalness={0.78} roughness={0.34} /></mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[side * 7.3, -0.18, center]}><planeGeometry args={[0.11, 20000]} /><meshBasicMaterial color="#f2e7c4" /></mesh>
+      </group>)}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.18, center]}><planeGeometry args={[0.16, 20000]} /><meshBasicMaterial color="#f5c769" /></mesh>
+      <HighwayMarkings />
+      {[-350, -1250, -2800, -4700, -6800, -9100].map((z, index) => <HighwaySign key={z} position={[10.8, 0, z]} label={index < 2 ? 'SPEED LIMIT · 120' : `ROUTE 01 · ${index * 2 + 4} KM`} />)}
+      <StreetDetails daylight={daylight} />
+    </group>
+    {weather === 'Rain' && <Rain playerPosition={playerPosition} />}
+    {time === 'Night' && <Stars radius={180} depth={50} count={700} factor={3} fade speed={0.1} />}
+    {time === 'Dynamic' && <DynamicStars daylight={daylight} />}
+  </>;
+}
+
+export function RoadWorld({ weather, time, buildings, mode = 'city', playerPosition }) {
+  const daylight = useRef(1);
+  if (mode === 'highway') return <HighwayEnvironment weather={weather} time={time} playerPosition={playerPosition} />;
+  return <>
+    <DayNightRig weather={weather} time={time} daylight={daylight} />
+    <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.26, 0]} receiveShadow><planeGeometry args={[240, 240]} /><meshStandardMaterial color={weather === 'Rain' ? '#182126' : '#20282b'} roughness={weather === 'Rain' ? 0.34 : 0.92} /></mesh>
       {Array.from({ length: 9 }, (_, i) => i - 4).map((n) => (
         <group key={`road-${n}`}>
@@ -179,17 +279,13 @@ export function RoadWorld({ weather, time, buildings }) {
       ))}
       <Crosswalks />
       <Instances buildings={buildings} />
-      <StreetDetails night={night} />
+      <StreetDetails daylight={daylight} />
       <TrafficSignals />
-      {weather === 'Rain' && <Rain />}
-      {night && <Stars radius={180} depth={50} count={700} factor={3} fade speed={0.1} />}
-      <hemisphereLight args={[night ? '#748ba8' : '#d7e8f0', '#34392f', night ? 0.48 : 0.9]} />
-      <ambientLight intensity={night ? 0.42 : 0.95} />
-      <directionalLight position={[25, 45, 10]} intensity={night ? 0.55 : 1.4} color={night ? '#91b5ff' : '#fff1d2'} castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-80} shadow-camera-right={80} shadow-camera-top={80} shadow-camera-bottom={-80} />
-      {night && <pointLight position={[2, 9, 0]} color="#ff984b" intensity={24} distance={48} />}
-      </group>
-    </>
-  );
+      {time === 'Night' && <Stars radius={180} depth={50} count={700} factor={3} fade speed={0.1} />}
+      {time === 'Dynamic' && <DynamicStars daylight={daylight} />}
+    </group>
+    {weather === 'Rain' && <Rain playerPosition={playerPosition} />}
+  </>;
 }
 
 function Instances({ buildings }) {
