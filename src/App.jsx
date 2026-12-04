@@ -240,7 +240,6 @@ function HighwayEnvironment({ weather, time, playerPosition }) {
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.18, center]}><planeGeometry args={[0.16, 20000]} /><meshBasicMaterial color="#f5c769" /></mesh>
       <HighwayMarkings />
       {[-350, -1250, -2800, -4700, -6800, -9100].map((z, index) => <HighwaySign key={z} position={[10.8, 0, z]} label={index < 2 ? 'SPEED LIMIT · 120' : `ROUTE 01 · ${index * 2 + 4} KM`} />)}
-      <StreetDetails daylight={daylight} />
     </group>
     {weather === 'Rain' && <Rain playerPosition={playerPosition} />}
     {time === 'Night' && <Stars radius={180} depth={50} count={700} factor={3} fade speed={0.1} />}
@@ -342,7 +341,9 @@ function Signal({ position, phase }) {
   </group>;
 }
 
-function StreetDetails({ night }) {
+function StreetDetails({ daylight }) {
+  const bulbs = useRef([]);
+  const lights = useRef([]);
   const lampPositions = useMemo(() => {
     const list = [];
     for (let n = -4; n <= 4; n++) for (let z = -4; z <= 4; z++) {
@@ -350,13 +351,22 @@ function StreetDetails({ night }) {
     }
     return list;
   }, []);
+  useFrame(() => {
+    const nightLevel = 1 - daylight.current;
+    bulbs.current.forEach((bulb) => {
+      if (!bulb) return;
+      bulb.material.color.setRGB(0.54 + nightLevel * 0.46, 0.59 + nightLevel * 0.21, 0.61 + nightLevel * 0.04);
+      bulb.material.emissiveIntensity = nightLevel * 1.6;
+    });
+    lights.current.forEach((light) => { if (light) light.intensity = nightLevel * 5; });
+  });
   return (
     <group>
       {lampPositions.map((p, i) => (
         <group key={i} position={p}>
           <mesh position={[0, 3, 0]}><cylinderGeometry args={[0.07, 0.12, 6, 6]} /><meshStandardMaterial color="#68747a" metalness={0.7} /></mesh>
-          <mesh position={[0.42, 5.9, 0]} rotation={[0, 0, Math.PI / 2]}><boxGeometry args={[0.16, 0.1, 0.75]} /><meshStandardMaterial color={night ? '#ffcc80' : '#89969b'} emissive={night ? '#ffa64d' : '#000000'} emissiveIntensity={night ? 1.6 : 0} /></mesh>
-          {night && i < 8 && <pointLight position={[0.45, 5.7, 0]} color="#ffb562" intensity={5} distance={9} />}
+          <mesh ref={(node) => { bulbs.current[i] = node; }} position={[0.42, 5.9, 0]} rotation={[0, 0, Math.PI / 2]}><boxGeometry args={[0.16, 0.1, 0.75]} /><meshStandardMaterial color="#89969b" emissive="#ffa64d" emissiveIntensity={0} /></mesh>
+          {i < 8 && <pointLight ref={(node) => { lights.current[i] = node; }} position={[0.45, 5.7, 0]} color="#ffb562" intensity={0} distance={9} />}
         </group>
       ))}
       {Array.from({ length: 12 }, (_, i) => (
@@ -369,7 +379,7 @@ function StreetDetails({ night }) {
   );
 }
 
-function Rain() {
+function Rain({ playerPosition }) {
   const rain = useRef();
   const positions = useMemo(() => {
     const p = new Float32Array(1500 * 3);
@@ -382,6 +392,8 @@ function Rain() {
   }, []);
   useFrame((_, delta) => {
     if (!rain.current) return;
+    const player = playerPosition.current;
+    rain.current.position.set(player[0], 0, player[2]);
     const p = rain.current.geometry.attributes.position.array;
     for (let i = 0; i < p.length; i += 3) {
       p[i + 1] -= delta * 19;
@@ -393,21 +405,38 @@ function Rain() {
   return <points ref={rain}><bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /></bufferGeometry><pointsMaterial color="#a8d7eb" size={0.075} transparent opacity={0.48} /></points>;
 }
 
-export function EngineSound({ enabled, speed }) {
+export function EngineSound({ enabled, speed, mode }) {
   const audio = useRef(null);
   useEffect(() => {
+    if (!enabled) return undefined;
     let active = true;
     const start = () => {
       if (!active || audio.current) return;
       const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
       if (!AudioContextConstructor) return;
       const context = new AudioContextConstructor();
+      const master = context.createGain();
       const gain = context.createGain();
       const filter = context.createBiquadFilter();
       const low = context.createOscillator();
       const high = context.createOscillator();
       const horn = context.createOscillator();
       const hornGain = context.createGain();
+      const squeal = context.createOscillator();
+      const squealGain = context.createGain();
+      const reverse = context.createOscillator();
+      const reverseGain = context.createGain();
+      const boost = context.createOscillator();
+      const boostGain = context.createGain();
+      const windFilter = context.createBiquadFilter();
+      const windGain = context.createGain();
+      const windBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+      const noise = windBuffer.getChannelData(0);
+      for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
+      const wind = context.createBufferSource();
+      wind.buffer = windBuffer;
+      wind.loop = true;
+      master.gain.value = 0.55;
       filter.type = 'lowpass';
       filter.frequency.value = 420;
       gain.gain.value = 0.0001;
@@ -416,18 +445,44 @@ export function EngineSound({ enabled, speed }) {
       horn.type = 'square';
       horn.frequency.value = 330;
       hornGain.gain.value = 0.0001;
+      squeal.type = 'sawtooth';
+      squeal.frequency.value = 760;
+      squealGain.gain.value = 0.0001;
+      reverse.type = 'square';
+      reverse.frequency.value = 290;
+      reverseGain.gain.value = 0.0001;
+      boost.type = 'triangle';
+      boost.frequency.value = 560;
+      boostGain.gain.value = 0.0001;
+      windFilter.type = 'lowpass';
+      windFilter.frequency.value = 700;
+      windGain.gain.value = 0.0001;
       low.frequency.value = 48;
       high.frequency.value = 96;
       low.connect(filter);
       high.connect(filter);
       horn.connect(hornGain);
-      hornGain.connect(context.destination);
+      hornGain.connect(master);
+      squeal.connect(squealGain);
+      squealGain.connect(master);
+      reverse.connect(reverseGain);
+      reverseGain.connect(master);
+      boost.connect(boostGain);
+      boostGain.connect(master);
+      wind.connect(windFilter);
+      windFilter.connect(windGain);
+      windGain.connect(master);
       filter.connect(gain);
-      gain.connect(context.destination);
+      gain.connect(master);
+      master.connect(context.destination);
       low.start();
       high.start();
       horn.start();
-      audio.current = { context, gain, low, high, horn, hornGain };
+      squeal.start();
+      reverse.start();
+      boost.start();
+      wind.start();
+      audio.current = { context, gain, low, high, horn, hornGain, squeal, squealGain, reverse, reverseGain, boost, boostGain, wind, windGain };
       context.resume().catch((error) => console.warn('Engine audio could not start:', error));
     };
     window.addEventListener('pointerdown', start, { once: true });
@@ -435,23 +490,29 @@ export function EngineSound({ enabled, speed }) {
       active = false;
       window.removeEventListener('pointerdown', start);
       if (audio.current) {
-        audio.current.low.stop();
-        audio.current.high.stop();
-        audio.current.horn.stop();
-        audio.current.context.close().catch((error) => console.warn('Engine audio could not close:', error));
+        const { context, low, high, horn, squeal, reverse, boost, wind } = audio.current;
+        [low, high, horn, squeal, reverse, boost, wind].forEach((source) => source.stop());
+        context.close().catch((error) => console.warn('Engine audio could not close:', error));
         audio.current = null;
       }
     };
-  }, []);
+  }, [enabled]);
   useFrame(() => {
     if (!audio.current) return;
-    const { context, gain, low, high, hornGain } = audio.current;
+    const { context, gain, low, high, hornGain, squeal, squealGain, reverse, reverseGain, boost, boostGain, windGain } = audio.current;
     const now = context.currentTime;
     const engine = Math.min(1, speed / 150);
     low.frequency.setTargetAtTime(42 + engine * 105, now, 0.08);
     high.frequency.setTargetAtTime(84 + engine * 210, now, 0.08);
-    gain.gain.setTargetAtTime(enabled ? 0.009 + engine * 0.025 : 0.0001, now, 0.12);
-    hornGain.gain.setTargetAtTime(enabled && input.horn ? 0.035 : 0.0001, now, 0.025);
+    gain.gain.setTargetAtTime(0.009 + engine * 0.025, now, 0.12);
+    hornGain.gain.setTargetAtTime(input.horn ? 0.035 : 0.0001, now, 0.025);
+    squeal.frequency.setTargetAtTime(620 + Math.min(speed, 120) * 2.8, now, 0.08);
+    squealGain.gain.setTargetAtTime(input.handbrake && speed > 16 ? 0.018 : 0.0001, now, 0.08);
+    reverse.frequency.setTargetAtTime(input.reverse ? 270 + Math.sin(now * 10) * 34 : 290, now, 0.08);
+    reverseGain.gain.setTargetAtTime(input.reverse && speed > 1 ? 0.008 : 0.0001, now, 0.08);
+    boost.frequency.setTargetAtTime(420 + engine * 420, now, 0.08);
+    boostGain.gain.setTargetAtTime(input.nitro && input.forward ? 0.012 : 0.0001, now, 0.08);
+    windGain.gain.setTargetAtTime(Math.min(0.012, speed / 12000) * (mode === 'highway' ? 1.35 : 1), now, 0.16);
   });
   return null;
 }
