@@ -391,9 +391,11 @@ function App() {
   const [runResult, setRunResult] = useState(null);
   const [runId, setRunId] = useState(0);
   const [careerStage, setCareerStage] = useState(0);
+  const [loading, setLoading] = useState(false);
   const selectedCar = CARS.find((car) => car.id === save.selected) || CARS[0];
   const menuCar = CARS[garageIndex] || selectedCar;
   const [quality, setQuality] = useState(save.settings.quality);
+  const progressBuffer = useRef({ frames: 0, distance: 0, drift: 0, bestSpeed: 0 });
 
   const notify = useCallback((message) => {
     setToast(message);
@@ -401,16 +403,26 @@ function App() {
     notify.timeout = window.setTimeout(() => setToast(''), 2300);
   }, []);
   const startGame = useCallback((nextMode) => {
+    progressBuffer.current = { frames: 0, distance: 0, drift: 0, bestSpeed: 0 };
+    setSave((current) => applyProgress(current, { sessions: 1 }));
     setMode(nextMode);
-    setTimeLeft(nextMode === 'free' ? 0 : nextMode === 'parking' || nextMode === 'drift' ? 90 : nextMode === 'trial' ? 120 : 150);
+    setTimeLeft(nextMode === 'free' ? 0 : nextMode === 'parking' || nextMode === 'drift' ? 90 : nextMode === 'trial' ? 120 : nextMode === 'highway' ? 180 : 150);
     setScore(0);
     setCareerStage(0);
     setTelemetry({ speed: 0, rpm: 900, gear: 'N', x: 0, z: 0, steering: 0, nitro: 100, boosting: false, drifting: false, driftAngle: 0, driftCombo: 1 });
     setPaused(false);
     setRunResult(null);
+    setLoading(true);
     setRunId((value) => value + 1);
     setScreen('game');
-  }, []);
+  }, [setSave]);
+  const flushProgress = useCallback(() => {
+    const pending = progressBuffer.current;
+    if (!pending.frames) return;
+    progressBuffer.current = { frames: 0, distance: 0, drift: 0, bestSpeed: 0 };
+    setSave((current) => applyProgress(current, pending));
+  }, [setSave]);
+  const onGameReady = useCallback(() => setLoading(false), []);
   const navigate = useCallback((nextScreen) => {
     if (nextScreen === 'garage') setGarageIndex(CARS.findIndex((car) => car.id === save.selected));
     setScreen(nextScreen);
@@ -444,9 +456,10 @@ function App() {
 
   const handleCollision = useCallback((kind) => {
     setScore((value) => Math.max(0, value - 100));
+    setSave((current) => applyProgress(current, { collisions: 1 }));
     setWarning(kind === 'traffic' ? 'TRAFFIC CONTACT  −100' : 'COLLISION  −100');
     window.setTimeout(() => setWarning(''), 1700);
-  }, []);
+  }, [setSave]);
   const handleRuleViolation = useCallback((kind) => {
     setScore((value) => Math.max(0, value - 50));
     setWarning(kind === 'red-light' ? 'RED LIGHT VIOLATION  −50' : 'SPEED LIMIT EXCEEDED  −50');
@@ -456,19 +469,25 @@ function App() {
     if (mode === 'career' && stage < 2) {
       setCareerStage((value) => value + 1);
       setScore((value) => value + 250);
-      setSave((current) => ({ ...current, coins: current.coins + 100, xp: current.xp + 75, level: Math.floor((current.xp + 75) / 1000) + 1 }));
+      flushProgress();
+      setSave((current) => applyProgress(current, { rewardCoins: 100, rewardXp: 75 }));
       notify(`Career checkpoint ${stage + 1} cleared! +100 credits · +75 XP`);
       return;
     }
+    flushProgress();
     setScore((value) => value + 500);
     setSave((current) => {
       const wasComplete = current.completed.includes(mode);
-      return { ...current, coins: current.coins + 350, xp: current.xp + 250, level: Math.floor((current.xp + 250) / 1000) + 1, completed: wasComplete ? current.completed : [...current.completed, mode], best: Math.max(current.best, score + 500) };
+      return {
+        ...applyProgress(current, { missions: 1, rewardCoins: 350, rewardXp: 250 }),
+        completed: wasComplete ? current.completed : [...current.completed, mode],
+        best: Math.max(current.best, score + 500),
+      };
     });
     setPaused(true);
     setRunResult({ type: 'complete', mode });
     notify('Checkpoint reached! +350 credits · +250 XP');
-  }, [careerStage, mode, score, setSave, notify]);
+  }, [careerStage, mode, score, setSave, flushProgress, notify]);
 
   const buyCar = (car) => {
     if (save.unlocked.includes(car.id)) {
@@ -477,7 +496,12 @@ function App() {
       return;
     }
     if (save.coins < car.price) { notify('Not enough credits yet — complete a mission to earn more.'); return; }
-    setSave((current) => ({ ...current, coins: current.coins - car.price, unlocked: [...current.unlocked, car.id], selected: car.id }));
+    setSave((current) => applyProgress({
+      ...current,
+      coins: current.coins - car.price,
+      unlocked: [...current.unlocked, car.id],
+      selected: car.id,
+    }));
     notify(`${car.name} added to your garage`);
   };
   const upgrade = (type) => {
@@ -496,7 +520,17 @@ function App() {
         <Suspense fallback={null}>
           {screen === 'game' ? (
             <Suspense fallback={<Html center><div className="physics-loading">PREPARING THE CITY ENGINE<span /></div></Html>}>
-                <PhysicsGame key={runId} car={selectedCar} save={save} mode={mode} transmission={save.settings.transmission} speed={telemetry.speed} steering={telemetry.steering} careerStage={careerStage} paused={paused} cameraMode={cameraMode} onTelemetry={(data) => { setTelemetry(data); const scoreEarned = (mode === 'free' ? Math.round(data.distance * 2) : 0) + Math.round(data.driftPoints || 0); if (scoreEarned > 0) setScore((value) => value + scoreEarned); }} onCollision={handleCollision} onRuleViolation={handleRuleViolation} onFinish={handleFinish} />
+                <PhysicsGame key={runId} car={selectedCar} save={save} mode={mode} transmission={save.settings.transmission} speed={telemetry.speed} steering={telemetry.steering} careerStage={careerStage} paused={paused} cameraMode={cameraMode} onReady={onGameReady} onTelemetry={(data) => {
+                  setTelemetry(data);
+                  const scoreEarned = (mode === 'free' ? Math.round(data.distance * 2) : 0) + Math.round(data.driftPoints || 0);
+                  if (scoreEarned > 0) setScore((value) => value + scoreEarned);
+                  const pending = progressBuffer.current;
+                  pending.frames += 1;
+                  pending.distance += data.distance || 0;
+                  pending.drift += data.driftPoints || 0;
+                  pending.bestSpeed = Math.max(pending.bestSpeed, data.speed || 0);
+                  if (pending.frames >= 8) flushProgress();
+                }} onCollision={handleCollision} onRuleViolation={handleRuleViolation} onFinish={handleFinish} />
             </Suspense>
           ) : (
             <>
@@ -517,8 +551,9 @@ function App() {
         {screen === 'settings' && <SettingsScreen key="settings" save={save} quality={quality} setQuality={setQuality} onSetting={saveSetting} onBack={() => setScreen('menu')} />}
         {screen === 'profile' && <InfoScreen key="profile" type="profile" save={save} onBack={() => navigate('menu')} />}
         {screen === 'leaderboard' && <InfoScreen key="leaderboard" type="leaderboard" save={save} onBack={() => navigate('menu')} />}
-        {screen === 'game' && <GameUI key="game" save={save} car={selectedCar} mode={mode} careerStage={careerStage} telemetry={telemetry} timeLeft={timeLeft} score={score} warning={warning} paused={paused} runResult={runResult} setPaused={setPaused} cameraMode={cameraMode} setCameraMode={setCameraMode} onExit={() => navigate('menu')} onStart={startGame} />}
+        {screen === 'game' && <GameUI key="game" save={save} car={selectedCar} mode={mode} careerStage={careerStage} telemetry={telemetry} timeLeft={timeLeft} score={score} warning={warning} paused={paused} runResult={runResult} setPaused={setPaused} cameraMode={cameraMode} setCameraMode={setCameraMode} onExit={() => { flushProgress(); setLoading(false); navigate('menu'); }} onStart={startGame} />}
       </AnimatePresence>
+      {screen === 'game' && loading && <LoadingScreen />}
       <AnimatePresence>{toast && <motion.div className="toast" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}>{toast}</motion.div>}</AnimatePresence>
     </main>
   );
