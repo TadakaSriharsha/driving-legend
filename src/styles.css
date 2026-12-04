@@ -240,6 +240,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .gear-pedal { min-width: 37px; color: #b7d9e2; border-color: rgba(133, 201, 218, .42); font-family: 'Barlow Condensed', sans-serif; font-size: 18px; }
 .gear-pedal small { display: block; color: #9ba9ad; font: 5px 'DM Sans', sans-serif; letter-spacing: .7px; }
 .steer-pair button:active, .pedal:active { background: rgba(255, 113, 75, .45); transform: translateY(2px) scale(.96); }
+.steer-pair button.active { background: rgba(255, 113, 75, .45); border-color: var(--orange); color: #fff; }
 .steer-pair svg { width: 18px; }
 .pedal { height: 50px; min-width: 58px; border: 1px solid rgba(227, 237, 239, .32); background: rgba(9, 17, 21, .72); font-size: 7px; letter-spacing: .7px; touch-action: none; user-select: none; transition: background .12s, transform .12s; }
 .pedal span { display: block; margin-top: 2px; color: #9ba9ad; font-size: 6px; }
