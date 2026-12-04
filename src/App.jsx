@@ -577,7 +577,7 @@ function MenuScreen({ save, onStart, onScreen }) {
       </section>
       <div className="hero-car-label"><div className="label-line" /><small>YOUR CURRENT RIDE</small><strong>{(CARS.find((c) => c.id === save.selected) || CARS[0]).name}</strong><span>01 / 08 <ArrowUp size={12} /></span></div>
       <section className="mode-dock">
-        <div className="dock-heading"><span>CHOOSE YOUR DRIVE</span><small>01 — 06</small></div>
+        <div className="dock-heading"><span>CHOOSE YOUR DRIVE</span><small>01 — 07</small></div>
         <div className="mode-cards">{MODES.map((item, i) => { const Icon = item.icon; return <motion.button key={item.id} className="mode-card" onClick={() => onStart(item.id)} initial={reduceMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} whileHover={reduceMotion ? undefined : { y: -5, scale: 1.025, transition: { duration: 0.16 } }} whileTap={reduceMotion ? undefined : { scale: 0.98 }} transition={reduceMotion ? { duration: 0 } : { duration: 0.38, delay: 0.18 + i * 0.07, ease: 'easeOut' }}><div className="mode-card-top"><Icon size={16} /><small>{item.tag}</small></div><strong>{item.title}</strong><span>{item.subtitle}</span><div className="mode-card-bottom"><span>0{i + 1}</span><ChevronRight size={14} /></div></motion.button>; })}</div>
       </section>
       <div className="menu-footer"><span>© DRIVE LEGENDS MOTOR CLUB</span><span className="footer-mid"><span className="status-dot" /> CITY SERVICES ONLINE</span><span>BUILD 1.0.4 <b>·</b> <button onClick={() => onScreen('settings')}>SUPPORT</button></span></div>
@@ -608,13 +608,49 @@ function GarageScreen({ save, car, index, setIndex, onPaint, onWheels, onBuy, on
 }
 
 function SettingsScreen({ save, quality, setQuality, onSetting, onBack }) {
-  const options = (label, key, values) => <div className="setting-row"><div><strong>{label}</strong><small>{key === 'quality' ? 'Visual fidelity and performance' : key === 'weather' ? 'Road and atmospheric conditions' : key === 'transmission' ? 'Choose automatic shifts or take control' : 'Ambient lighting in the city'}</small></div><div className="option-group">{values.map((value) => <button key={value} className={(key === 'quality' ? quality : save.settings[key]) === value ? 'active' : ''} onClick={() => { if (key === 'quality') setQuality(value); onSetting(key, value); }}>{value}</button>)}</div></div>;
-  return <motion.div className="overlay settings-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><header className="topbar subpage-top"><button className="back-button" onClick={onBack}><ArrowLeft size={17} /> BACK TO CLUB</button><div className="page-title"><span>SETTINGS</span><small>MAKE IT YOURS</small></div><span className="settings-badge"><SettingsIcon size={17} /> DRIVER PREFERENCES</span></header><section className="settings-panel"><h2>DRIVING EXPERIENCE</h2>{options('Graphics quality', 'quality', ['Low', 'Medium', 'High'])}{options('City lighting', 'time', ['Day', 'Night'])}{options('Weather', 'weather', ['Clear', 'Rain'])}{options('Transmission', 'transmission', ['Automatic', 'Manual'])}<div className="setting-row"><div><strong>Sound effects</strong><small>Engine, ambience and driving feedback</small></div><button className={`toggle ${save.settings.sound ? 'on' : ''}`} onClick={() => onSetting('sound', !save.settings.sound)}><i /></button></div><div className="setting-row"><div><strong>Steering wheel input</strong><small>Show an on-screen steering control in-game</small></div><button className={`toggle ${save.settings.wheel ? 'on' : ''}`} onClick={() => onSetting('wheel', !save.settings.wheel)}><i /></button></div></section><div className="settings-note"><Headphones size={15} /> Settings and progress are stored locally on this device.</div></motion.div>;
+  const options = (label, key, values) => <div className="setting-row"><div><strong>{label}</strong><small>{key === 'quality' ? 'Visual fidelity and performance' : key === 'weather' ? 'Clear skies, rain, or reduced visibility' : key === 'transmission' ? 'Choose automatic shifts or take control' : 'Set a fixed time or enable the cycling sky'}</small></div><div className="option-group">{values.map((value) => <button key={value} className={(key === 'quality' ? quality : save.settings[key]) === value ? 'active' : ''} onClick={() => { if (key === 'quality') setQuality(value); onSetting(key, value); }}>{value}</button>)}</div></div>;
+  return <motion.div className="overlay settings-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><header className="topbar subpage-top"><button className="back-button" onClick={onBack}><ArrowLeft size={17} /> BACK TO CLUB</button><div className="page-title"><span>SETTINGS</span><small>MAKE IT YOURS</small></div><span className="settings-badge"><SettingsIcon size={17} /> DRIVER PREFERENCES</span></header><section className="settings-panel"><h2>DRIVING EXPERIENCE</h2>{options('Graphics quality', 'quality', ['Low', 'Medium', 'High'])}{options('City lighting', 'time', ['Day', 'Night', 'Dynamic'])}{options('Weather', 'weather', ['Clear', 'Rain', 'Fog'])}{options('Transmission', 'transmission', ['Automatic', 'Manual'])}<div className="setting-row"><div><strong>Sound effects</strong><small>Engine, road, tire, horn, and boost audio</small></div><button className={`toggle ${save.settings.sound ? 'on' : ''}`} onClick={() => onSetting('sound', !save.settings.sound)}><i /></button></div><div className="setting-row"><div><strong>Steering wheel input</strong><small>Show an on-screen steering control in-game</small></div><button className={`toggle ${save.settings.wheel ? 'on' : ''}`} onClick={() => onSetting('wheel', !save.settings.wheel)}><i /></button></div></section><div className="settings-note"><Headphones size={15} /> Settings and progress are stored locally on this device.</div></motion.div>;
 }
 
 function InfoScreen({ type, save, onBack }) {
   const profile = type === 'profile';
-  return <motion.div className="overlay settings-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><header className="topbar subpage-top"><button className="back-button" onClick={onBack}><ArrowLeft size={17} /> BACK TO CLUB</button><div className="page-title"><span>{profile ? 'DRIVER PROFILE' : 'LEADERBOARD'}</span><small>{profile ? 'YOUR JOURNEY SO FAR' : 'LOCAL CLUB STANDINGS'}</small></div><div className="credits"><Coins size={16} /><strong>{save.coins.toLocaleString()}</strong><small>CR</small></div></header>{profile ? <section className="profile-panel"><div className="profile-avatar">R</div><div><div className="eyebrow">DRIVER · ROOKIE CLASS</div><h2>ROAD ROOKIE</h2><p>Every legend starts somewhere. Keep driving to earn XP and level up.</p></div><div className="level-card"><span>LEVEL</span><strong>{String(save.level).padStart(2, '0')}</strong><div><i style={{ width: `${(save.xp % 1000) / 10}%` }} /></div><small>{save.xp % 1000} / 1000 XP</small></div><div className="profile-stats"><div><strong>{save.completed.length}</strong><span>MISSIONS CLEARED</span></div><div><strong>{save.best}</strong><span>BEST SCORE</span></div><div><strong>{save.unlocked.length}<small> / 08</small></strong><span>CARS UNLOCKED</span></div><div><strong>{save.coins.toLocaleString()}</strong><span>CREDITS EARNED</span></div></div></section> : <section className="leaderboard-panel"><div className="leaderboard-head"><span>RANK</span><span>DRIVER</span><span>CLASS</span><span>BEST SCORE</span></div>{[['01', 'NOVA', 'LEGEND', '12,840'], ['02', 'APEX', 'PRO', '9,650'], ['03', 'VANTA', 'PRO', '8,220'], ['—', 'ROAD ROOKIE (YOU)', 'ROOKIE', save.best.toLocaleString()]].map((r, i) => <div key={r[0]} className={`leaderboard-row ${i === 3 ? 'you' : ''}`}><strong>{r[0]}</strong><span>{r[1]}</span><span>{r[2]}</span><b>{r[3]}</b></div>)}<p className="local-note">Online leaderboards arrive with a future club update. Your best local score is shown above.</p></section>}</motion.div>;
+  const stats = save.stats || DEFAULT_STATS;
+  const daily = save.daily || { progress: {} };
+  const distance = stats.distanceMeters >= 1000 ? `${(stats.distanceMeters / 1000).toFixed(1)} km` : `${Math.floor(stats.distanceMeters)} m`;
+  return <motion.div className="overlay settings-screen" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <header className="topbar subpage-top"><button className="back-button" onClick={onBack}><ArrowLeft size={17} /> BACK TO CLUB</button><div className="page-title"><span>{profile ? 'DRIVER PROFILE' : 'LEADERBOARD'}</span><small>{profile ? 'YOUR JOURNEY SO FAR' : 'LOCAL CLUB STANDINGS'}</small></div><div className="credits"><Coins size={16} /><strong>{save.coins.toLocaleString()}</strong><small>CR</small></div></header>
+    {profile ? <section className="profile-panel">
+      <div className="profile-avatar">R</div><div><div className="eyebrow">DRIVER · ROOKIE CLASS</div><h2>ROAD ROOKIE</h2><p>Every street adds to your record. Complete challenges to earn credits and XP.</p></div>
+      <div className="level-card"><span>LEVEL</span><strong>{String(save.level).padStart(2, '0')}</strong><div><i style={{ width: `${(save.xp % 1000) / 10}%` }} /></div><small>{save.xp % 1000} / 1000 XP</small></div>
+      <div className="profile-stats">
+        <div><strong>{save.completed.length}</strong><span>MISSIONS CLEARED</span></div>
+        <div><strong>{Math.floor(stats.bestSpeed)}</strong><span>BEST SPEED · KM/H</span></div>
+        <div><strong>{distance}</strong><span>TOTAL DISTANCE</span></div>
+        <div><strong>{stats.driftPoints.toLocaleString()}</strong><span>DRIFT POINTS</span></div>
+        <div><strong>{stats.collisions}</strong><span>COLLISIONS</span></div>
+        <div><strong>{stats.creditsEarned.toLocaleString()}</strong><span>CREDITS EARNED</span></div>
+      </div>
+      <div className="profile-challenges">
+        <section className="profile-subpanel"><div className="panel-title"><span>DAILY CHALLENGES</span><small>LOCAL RESET · {daily.date || 'TODAY'}</small></div>
+          {DAILY_CHALLENGES.map((challenge) => {
+            const progress = Math.min(challenge.target, daily.progress[challenge.id] || 0);
+            return <div className="challenge-card" key={challenge.id}>
+              <div><strong>{challenge.title}</strong><small>{challenge.description}</small></div>
+              <span>{Math.floor(progress).toLocaleString()} / {challenge.target.toLocaleString()}</span>
+              <div className="challenge-meter"><i style={{ width: `${progress / challenge.target * 100}%` }} /></div>
+              <small>{daily.claimed?.includes(challenge.id) ? 'REWARD CLAIMED' : `REWARD · ${challenge.rewardCoins} CR · ${challenge.rewardXp} XP`}</small>
+            </div>;
+          })}
+        </section>
+        <section className="profile-subpanel"><div className="panel-title"><span>ACHIEVEMENTS</span><small>{save.achievements?.length || 0} / {ACHIEVEMENTS.length} UNLOCKED</small></div>
+          <div className="achievement-list">{ACHIEVEMENTS.map((achievement) => {
+            const unlocked = save.achievements?.includes(achievement.id);
+            return <div className={`achievement-card ${unlocked ? 'unlocked' : ''}`} key={achievement.id}><span>{unlocked ? <Check size={13} /> : <Award size={13} />}</span><div><strong>{achievement.title}</strong><small>{achievement.description}</small></div></div>;
+          })}</div>
+        </section>
+      </div>
+    </section> : <section className="leaderboard-panel"><div className="leaderboard-head"><span>RANK</span><span>DRIVER</span><span>CLASS</span><span>BEST SCORE</span></div>{[['01', 'NOVA', 'LEGEND', '12,840'], ['02', 'APEX', 'PRO', '9,650'], ['03', 'VANTA', 'PRO', '8,220'], ['—', 'ROAD ROOKIE (YOU)', 'ROOKIE', save.best.toLocaleString()]].map((r, i) => <div key={r[0]} className={`leaderboard-row ${i === 3 ? 'you' : ''}`}><strong>{r[0]}</strong><span>{r[1]}</span><span>{r[2]}</span><b>{r[3]}</b></div>)}<p className="local-note">Online leaderboards arrive with a future club update. Your best local score is shown above.</p></section>}
+  </motion.div>;
 }
 
 const CAMERAS = ['CHASE', 'COCKPIT', 'HOOD', 'TOP DOWN'];
