@@ -26,6 +26,7 @@ export const CITIES = [
   { id: 'sol', name: 'Sol Coast', district: 'SOL COAST · MARINA DISTRICT', daySky: '#d8bba0', nightSky: '#251b22', ground: '#38332e', road: '#48413b', sidewalk: '#887d6d', buildingColors: ['#a7795b', '#c0946c', '#8d6654', '#d2ad7d', '#a88c72'], windowColor: '#ffe0a2', heights: [5, 14], treeColor: '#64724a' },
   { id: 'alpine', name: 'Alpine City', district: 'ALPINE CITY · NORTH QUARTER', daySky: '#a9c1d0', nightSky: '#121b2b', ground: '#202b32', road: '#303a43', sidewalk: '#65727a', buildingColors: ['#35454d', '#47555a', '#293a43', '#566165', '#33414b'], windowColor: '#b8deef', heights: [10, 28], treeColor: '#3e5b50' },
 ];
+const WEATHER_OPTIONS = ['Clear', 'Cloudy', 'Rain', 'Thunderstorm', 'Snow', 'Fog'];
 const PhysicsGame = lazy(() => import('./PhysicsGame.jsx'));
 const MODES = [
   { id: 'free', title: 'Free drive', subtitle: 'Your city. Your pace.', icon: Wind, tag: 'EXPLORE' },
@@ -45,6 +46,7 @@ function readSave() {
     if (!stored) return normalizeProgress(DEFAULT_SAVE);
     const save = { ...DEFAULT_SAVE, ...stored, settings: { ...DEFAULT_SAVE.settings, ...stored.settings } };
     if (!CITIES.some((city) => city.id === save.settings.city)) save.settings.city = DEFAULT_SAVE.settings.city;
+    if (!WEATHER_OPTIONS.includes(save.settings.weather)) save.settings.weather = DEFAULT_SAVE.settings.weather;
     save.unlocked = Array.isArray(save.unlocked) ? [...new Set(['pulse', ...save.unlocked.filter((id) => CARS.some((car) => car.id === id))])] : ['pulse'];
     if (!save.unlocked.includes(save.selected)) save.selected = save.unlocked[0];
     return normalizeProgress(save);
@@ -162,31 +164,43 @@ function DayNightRig({ weather, time, daylight, city }) {
   const ambient = useRef();
   const sun = useRef();
   const warmLight = useRef();
+  const lightning = useRef();
   const dayColor = useMemo(() => new THREE.Color(city.daySky), [city]);
   const nightColor = useMemo(() => new THREE.Color(city.nightSky), [city]);
   const daylightColor = useMemo(() => new THREE.Color('#fff1d2'), []);
   const moonlightColor = useMemo(() => new THREE.Color('#91b5ff'), []);
   const skyColor = useMemo(() => new THREE.Color(), []);
   const lightColor = useMemo(() => new THREE.Color(), []);
+  const weatherColor = useMemo(() => new THREE.Color(), []);
+  const weatherTint = useMemo(() => new THREE.Color(weather === 'Snow' ? '#bdcbd3' : weather === 'Thunderstorm' ? '#596371' : '#899598'), [weather]);
+  const flashColor = useMemo(() => new THREE.Color('#e6f1ff'), []);
 
   useFrame((state) => {
     const level = time === 'Day' ? 1 : time === 'Night' ? 0 : 0.5 + Math.cos(state.clock.elapsedTime * 0.015) * 0.5;
+    const overcast = weather === 'Cloudy' || weather === 'Snow' || weather === 'Thunderstorm';
+    const flash = weather === 'Thunderstorm'
+      ? Math.pow(Math.max(0, Math.sin(state.clock.elapsedTime * 1.1 + Math.sin(state.clock.elapsedTime * 0.13) * 4)), 48)
+      : 0;
     daylight.current = level;
     skyColor.copy(nightColor).lerp(dayColor, level);
+    weatherColor.copy(skyColor);
+    if (overcast) weatherColor.lerp(weatherTint, weather === 'Thunderstorm' ? 0.52 : 0.32);
+    if (flash > 0) weatherColor.lerp(flashColor, Math.min(0.9, flash * 0.8));
     lightColor.copy(moonlightColor).lerp(daylightColor, level);
-    if (background.current) background.current.copy(skyColor);
+    if (background.current) background.current.copy(weatherColor);
     if (fog.current) {
-      fog.current.color.copy(skyColor);
-      fog.current.near = weather === 'Fog' ? 9 : weather === 'Rain' ? 40 : 65;
-      fog.current.far = weather === 'Fog' ? 78 : weather === 'Rain' ? 130 : 185;
+      fog.current.color.copy(weatherColor);
+      fog.current.near = weather === 'Fog' ? 9 : weather === 'Thunderstorm' ? 28 : weather === 'Snow' ? 32 : weather === 'Rain' ? 40 : weather === 'Cloudy' ? 48 : 65;
+      fog.current.far = weather === 'Fog' ? 78 : weather === 'Thunderstorm' ? 92 : weather === 'Snow' ? 105 : weather === 'Rain' ? 130 : weather === 'Cloudy' ? 145 : 185;
     }
-    if (hemisphere.current) hemisphere.current.intensity = 0.42 + level * 0.48;
-    if (ambient.current) ambient.current.intensity = 0.35 + level * 0.6;
+    if (hemisphere.current) hemisphere.current.intensity = (0.42 + level * 0.48) * (overcast ? 0.78 : 1);
+    if (ambient.current) ambient.current.intensity = (0.35 + level * 0.6) * (overcast ? 0.8 : 1);
     if (sun.current) {
-      sun.current.intensity = 0.38 + level * 1.05;
-      sun.current.color.copy(lightColor);
+      sun.current.intensity = (0.38 + level * 1.05) * (overcast ? 0.58 : 1) + flash * 3;
+      sun.current.color.copy(lightColor).lerp(flashColor, flash);
     }
     if (warmLight.current) warmLight.current.intensity = (1 - level) * 18;
+    if (lightning.current) lightning.current.intensity = flash * 2.5;
   });
 
   return <>
@@ -196,6 +210,7 @@ function DayNightRig({ weather, time, daylight, city }) {
     <ambientLight ref={ambient} intensity={0.95} />
     <directionalLight ref={sun} position={[25, 45, 10]} intensity={1.4} color="#fff1d2" castShadow shadow-mapSize={[1024, 1024]} shadow-camera-left={-80} shadow-camera-right={80} shadow-camera-top={80} shadow-camera-bottom={-80} />
     <pointLight ref={warmLight} position={[2, 9, 0]} color="#ff984b" intensity={0} distance={48} />
+    <directionalLight ref={lightning} position={[-25, 60, -35]} color="#dce9ff" intensity={0} />
   </>;
 }
 
