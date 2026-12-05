@@ -213,12 +213,14 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, transmission, sp
     if (cameraMode === 1) cameraOffset = new THREE.Vector3(0, 1.24, 0.23).applyQuaternion(quat);
     else if (cameraMode === 2) cameraOffset = new THREE.Vector3(0, 1.5, -0.8).applyQuaternion(quat);
     else if (cameraMode === 3) cameraOffset = new THREE.Vector3(0, 20, 0.1);
+    else if (cameraMode === 4) cameraOffset = new THREE.Vector3(6, 3.8, 5.6).applyQuaternion(quat);
+    else if (cameraMode === 5) cameraOffset = new THREE.Vector3(0, 2.1, -6).applyQuaternion(quat);
     else cameraOffset = new THREE.Vector3(0, 4.3, 8.4).applyQuaternion(quat);
     const desired = carPosition.clone().add(cameraOffset);
-    const cameraDamping = cameraMode === 3 ? 2 : THREE.MathUtils.lerp(5.8, 3.4, THREE.MathUtils.clamp(speed / 18, 0, 1));
+    const cameraDamping = cameraMode === 3 ? 2 : cameraMode === 4 ? 2.8 : THREE.MathUtils.lerp(5.8, 3.4, THREE.MathUtils.clamp(speed / 18, 0, 1));
     camera.position.lerp(desired, 1 - Math.exp(-delta * cameraDamping));
     camera.lookAt(target);
-    const targetFov = cameraMode === 3 ? 68 : THREE.MathUtils.clamp(58 + speed * 0.09, 58, 69);
+    const targetFov = cameraMode === 3 ? 68 : cameraMode === 4 ? 62 : cameraMode === 5 ? 66 : THREE.MathUtils.clamp(58 + speed * 0.09, 58, 69);
     camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 3.2, delta);
     camera.updateProjectionMatrix();
     telemetryClock.current += delta;
@@ -339,7 +341,7 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, transmission, sp
 
 function CameraSetup({ cameraMode }) {
   const { camera } = useThree();
-  useEffect(() => { camera.fov = cameraMode === 3 ? 68 : 60; camera.updateProjectionMatrix(); }, [camera, cameraMode]);
+  useEffect(() => { camera.fov = cameraMode === 3 ? 68 : cameraMode === 4 ? 62 : cameraMode === 5 ? 66 : 60; camera.updateProjectionMatrix(); }, [camera, cameraMode]);
   return null;
 }
 
@@ -350,11 +352,11 @@ function BuildingColliders({ buildings }) {
 export default function PhysicsGame({ car, save, mode, transmission, speed, steering, careerStage, onTelemetry, onCollision, onRuleViolation, onFinish, onReady, cameraMode, paused }) {
   const playerPosition = useRef([0, 1, 0]);
   const upgrades = save.upgrades[car.id] || {};
-  const buildings = useMemo(createCityBuildings, []);
+  const buildings = useMemo(() => createCityBuildings(save.settings.city), [save.settings.city]);
   useEffect(() => { onReady?.(); }, [onReady]);
   return <>
     <CameraSetup cameraMode={cameraMode} />
-    <RoadWorld weather={save.settings.weather} time={save.settings.time} buildings={buildings} mode={mode} playerPosition={playerPosition} />
+    <RoadWorld weather={save.settings.weather} time={save.settings.time} buildings={buildings} mode={mode} playerPosition={playerPosition} cityId={save.settings.city} />
     <EngineSound enabled={save.settings.sound} speed={speed} mode={mode} />
     <Physics gravity={[0, -9.81, 0]} timeStep="vary" paused={paused}>
       <RigidBody type="fixed" position={[0, ROAD_SURFACE_Y - 0.25, mode === 'highway' ? -9900 : 0]} userData={{ kind: 'ground' }}><CuboidCollider args={[mode === 'highway' ? 80 : 120, 0.25, mode === 'highway' ? 10100 : 120]} /></RigidBody>
