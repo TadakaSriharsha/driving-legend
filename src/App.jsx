@@ -43,8 +43,8 @@ function readSave() {
   try {
     const stored = JSON.parse(localStorage.getItem('drive-legends-save') || 'null');
     if (!stored) return normalizeProgress(DEFAULT_SAVE);
-      const save = { ...DEFAULT_SAVE, ...stored, settings: { ...DEFAULT_SAVE.settings, ...stored.settings } };
-      if (!CITIES.some((city) => city.id === save.settings.city)) save.settings.city = DEFAULT_SAVE.settings.city;
+    const save = { ...DEFAULT_SAVE, ...stored, settings: { ...DEFAULT_SAVE.settings, ...stored.settings } };
+    if (!CITIES.some((city) => city.id === save.settings.city)) save.settings.city = DEFAULT_SAVE.settings.city;
     save.unlocked = Array.isArray(save.unlocked) ? [...new Set(['pulse', ...save.unlocked.filter((id) => CARS.some((car) => car.id === id))])] : ['pulse'];
     if (!save.unlocked.includes(save.selected)) save.selected = save.unlocked[0];
     return normalizeProgress(save);
