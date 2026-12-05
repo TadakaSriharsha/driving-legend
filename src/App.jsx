@@ -250,11 +250,12 @@ function HighwaySign({ position, label }) {
 function HighwayEnvironment({ weather, time, playerPosition, city }) {
   const daylight = useRef(1);
   const center = -9900;
+  const wetRoad = weather === 'Rain' || weather === 'Thunderstorm';
   return <>
     <DayNightRig weather={weather} time={time} daylight={daylight} city={city} />
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.26, center]} receiveShadow><planeGeometry args={[80, 20000]} /><meshStandardMaterial color="#252b2d" roughness={0.96} /></mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, center]} receiveShadow><planeGeometry args={[16, 20000]} /><meshStandardMaterial color={weather === 'Rain' ? '#20272b' : '#30363a'} roughness={weather === 'Rain' ? 0.26 : 0.76} metalness={weather === 'Rain' ? 0.16 : 0.03} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, center]} receiveShadow><planeGeometry args={[16, 20000]} /><meshStandardMaterial color={wetRoad ? '#20272b' : weather === 'Snow' ? '#41484b' : '#30363a'} roughness={wetRoad ? 0.22 : 0.76} metalness={wetRoad ? 0.2 : 0.03} /></mesh>
       {[-1, 1].map((side) => <group key={side}>
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[side * 8.8, -0.19, center]}><planeGeometry args={[1.8, 20000]} /><meshStandardMaterial color="#626662" roughness={0.9} /></mesh>
         <mesh position={[side * 9.8, 0.55, center]}><boxGeometry args={[0.18, 0.72, 20000]} /><meshStandardMaterial color="#8c9697" metalness={0.78} roughness={0.34} /></mesh>
@@ -264,7 +265,7 @@ function HighwayEnvironment({ weather, time, playerPosition, city }) {
       <HighwayMarkings />
       {[-350, -1250, -2800, -4700, -6800, -9100].map((z, index) => <HighwaySign key={z} position={[10.8, 0, z]} label={index < 2 ? 'SPEED LIMIT · 120' : `ROUTE 01 · ${index * 2 + 4} KM`} />)}
     </group>
-    {weather === 'Rain' && <Rain playerPosition={playerPosition} />}
+    <WeatherEffects weather={weather} playerPosition={playerPosition} />
     {time === 'Night' && <Stars radius={180} depth={50} count={700} factor={3} fade speed={0.1} />}
     {time === 'Dynamic' && <DynamicStars daylight={daylight} />}
   </>;
@@ -274,18 +275,20 @@ export function RoadWorld({ weather, time, buildings, mode = 'city', playerPosit
   const city = CITIES.find((item) => item.id === cityId) || CITIES[0];
   const daylight = useRef(1);
   if (mode === 'highway') return <HighwayEnvironment weather={weather} time={time} playerPosition={playerPosition} city={city} />;
+  const wetRoad = weather === 'Rain' || weather === 'Thunderstorm';
+  const snowy = weather === 'Snow';
   return <>
     <DayNightRig weather={weather} time={time} daylight={daylight} city={city} />
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.26, 0]} receiveShadow><planeGeometry args={[240, 240]} /><meshStandardMaterial color={weather === 'Rain' ? '#182126' : city.ground} roughness={weather === 'Rain' ? 0.28 : 0.92} metalness={weather === 'Rain' ? 0.18 : 0.02} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.26, 0]} receiveShadow><planeGeometry args={[240, 240]} /><meshStandardMaterial color={wetRoad ? '#182126' : snowy ? '#c8d1d2' : city.ground} roughness={wetRoad ? 0.28 : 0.92} metalness={wetRoad ? 0.18 : 0.02} /></mesh>
       {Array.from({ length: 9 }, (_, i) => i - 4).map((n) => (
         <group key={`road-${n}`}>
           {[-1, 1].map((side) => <group key={`sidewalk-${n}-${side}`}>
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[n * 28 + side * 5.85, -0.135, 0]}><planeGeometry args={[2.2, 240]} /><meshStandardMaterial color={city.sidewalk} roughness={0.92} /></mesh>
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.135, n * 28 + side * 5.85]}><planeGeometry args={[240, 2.2]} /><meshStandardMaterial color={city.sidewalk} roughness={0.92} /></mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[n * 28 + side * 5.85, -0.135, 0]}><planeGeometry args={[2.2, 240]} /><meshStandardMaterial color={snowy ? '#b9c4c6' : city.sidewalk} roughness={0.92} /></mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.135, n * 28 + side * 5.85]}><planeGeometry args={[240, 2.2]} /><meshStandardMaterial color={snowy ? '#b9c4c6' : city.sidewalk} roughness={0.92} /></mesh>
           </group>)}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[n * 28, -0.2, 0]} receiveShadow><planeGeometry args={[9.5, 240]} /><meshStandardMaterial color={city.road} roughness={weather === 'Rain' ? 0.22 : 0.78} metalness={weather === 'Rain' ? 0.22 : 0.03} /></mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, n * 28]} receiveShadow><planeGeometry args={[240, 9.5]} /><meshStandardMaterial color={city.road} roughness={weather === 'Rain' ? 0.22 : 0.78} metalness={weather === 'Rain' ? 0.22 : 0.03} /></mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[n * 28, -0.2, 0]} receiveShadow><planeGeometry args={[9.5, 240]} /><meshStandardMaterial color={snowy ? '#42494b' : city.road} roughness={wetRoad ? 0.22 : 0.78} metalness={wetRoad ? 0.22 : 0.03} /></mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, n * 28]} receiveShadow><planeGeometry args={[240, 9.5]} /><meshStandardMaterial color={snowy ? '#42494b' : city.road} roughness={wetRoad ? 0.22 : 0.78} metalness={wetRoad ? 0.22 : 0.03} /></mesh>
           {Array.from({ length: 12 }, (_, j) => (
             <group key={`marks-${n}-${j}`}>
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[n * 28, -0.185, (j - 5.5) * 18]}><planeGeometry args={[0.12, 5]} /><meshBasicMaterial color="#c8c0a3" transparent opacity={0.56} /></mesh>
@@ -307,7 +310,7 @@ export function RoadWorld({ weather, time, buildings, mode = 'city', playerPosit
       {time === 'Night' && <Stars radius={180} depth={50} count={700} factor={3} fade speed={0.1} />}
       {time === 'Dynamic' && <DynamicStars daylight={daylight} />}
     </group>
-    {weather === 'Rain' && <Rain playerPosition={playerPosition} />}
+    <WeatherEffects weather={weather} playerPosition={playerPosition} />
   </>;
 }
 
@@ -427,30 +430,67 @@ function StreetDetails({ daylight, treeColor }) {
   );
 }
 
-function Rain({ playerPosition }) {
-  const rain = useRef();
+function WeatherEffects({ weather, playerPosition }) {
+  const overcast = weather === 'Cloudy' || weather === 'Snow' || weather === 'Thunderstorm';
+  return <>
+    {overcast && <WeatherClouds playerPosition={playerPosition} weather={weather} />}
+    {(weather === 'Rain' || weather === 'Thunderstorm') && <WeatherParticles playerPosition={playerPosition} intensity={weather === 'Thunderstorm' ? 2 : 1} />}
+    {weather === 'Snow' && <WeatherParticles playerPosition={playerPosition} kind="snow" />}
+  </>;
+}
+
+function WeatherClouds({ playerPosition, weather }) {
+  const clouds = useRef();
+  const positions = useMemo(() => Array.from({ length: 10 }, (_, index) => [
+    (index % 5 - 2) * 32,
+    21 + (index % 3) * 2.5,
+    (Math.floor(index / 5) - 0.5) * 48,
+  ]), []);
+  useFrame((_, delta) => {
+    if (!clouds.current) return;
+    clouds.current.position.set(playerPosition.current[0], 0, playerPosition.current[2]);
+    clouds.current.rotation.y += delta * 0.0015;
+  });
+  const color = weather === 'Thunderstorm' ? '#3d4757' : weather === 'Snow' ? '#cbd5da' : '#858e91';
+  return <group ref={clouds}>
+    {positions.map((position, index) => <group key={index} position={position}>
+      {[-1, 0, 1].map((offset) => <mesh key={offset} position={[offset * 1.7, Math.abs(offset) * 0.18, 0]} scale={[2.8 - Math.abs(offset) * 0.3, 0.48, 1.1]}>
+        <sphereGeometry args={[1, 10, 8]} />
+        <meshBasicMaterial color={color} transparent opacity={0.72} depthWrite={false} />
+      </mesh>)}
+    </group>)}
+  </group>;
+}
+
+function WeatherParticles({ playerPosition, kind = 'rain', intensity = 1 }) {
+  const particles = useRef();
+  const isSnow = kind === 'snow';
+  const count = isSnow ? 1100 : 1500 * intensity;
   const positions = useMemo(() => {
-    const p = new Float32Array(1500 * 3);
-    for (let i = 0; i < 1500; i++) {
+    const p = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
       p[i * 3] = (Math.random() - 0.5) * 80;
       p[i * 3 + 1] = Math.random() * 35;
       p[i * 3 + 2] = (Math.random() - 0.5) * 80;
     }
     return p;
-  }, []);
-  useFrame((_, delta) => {
-    if (!rain.current) return;
+  }, [count]);
+  useFrame((state, delta) => {
+    if (!particles.current) return;
     const player = playerPosition.current;
-    rain.current.position.set(player[0], 0, player[2]);
-    const p = rain.current.geometry.attributes.position.array;
+    particles.current.position.set(player[0], 0, player[2]);
+    const p = particles.current.geometry.attributes.position.array;
     for (let i = 0; i < p.length; i += 3) {
-      p[i + 1] -= delta * 19;
-      p[i] += delta * 2;
+      p[i + 1] -= delta * (isSnow ? 2 : 19 * intensity);
+      p[i] += isSnow ? delta * Math.sin(state.clock.elapsedTime + i) * 0.28 : delta * 2 * intensity;
       if (p[i + 1] < 0) p[i + 1] = 32;
     }
-    rain.current.geometry.attributes.position.needsUpdate = true;
+    particles.current.geometry.attributes.position.needsUpdate = true;
   });
-  return <points ref={rain}><bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /></bufferGeometry><pointsMaterial color="#a8d7eb" size={0.075} transparent opacity={0.48} /></points>;
+  return <points ref={particles}>
+    <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /></bufferGeometry>
+    <pointsMaterial color={isSnow ? '#f3f6f7' : '#a8d7eb'} size={isSnow ? 0.13 : intensity > 1 ? 0.09 : 0.075} transparent opacity={isSnow ? 0.82 : intensity > 1 ? 0.62 : 0.48} />
+  </points>;
 }
 
 export function EngineSound({ enabled, speed, mode }) {
