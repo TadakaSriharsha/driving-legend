@@ -21,6 +21,11 @@ const CARS = [
   { id: 'rally', name: 'Rally R', type: 'SPORTS', price: 4100, color: '#f4c84b', top: 232, accel: 9.4, brake: 9.1, handling: 9.2, weight: 1120 },
   { id: 'terra', name: 'Terra 4', type: 'SUV', price: 4900, color: '#ec785f', top: 190, accel: 7.1, brake: 7.7, handling: 7.2, weight: 1860 },
 ];
+export const CITIES = [
+  { id: 'meridian', name: 'Meridian', district: 'MERIDIAN · DISTRICT 01', daySky: '#9aafb1', nightSky: '#111923', ground: '#20282b', road: '#30363a', sidewalk: '#59605d', buildingColors: ['#1a2730', '#202b32', '#26343a', '#17232c', '#29343a'], windowColor: '#f1bf79', heights: [8, 24], treeColor: '#42614c' },
+  { id: 'sol', name: 'Sol Coast', district: 'SOL COAST · MARINA DISTRICT', daySky: '#d8bba0', nightSky: '#251b22', ground: '#38332e', road: '#48413b', sidewalk: '#887d6d', buildingColors: ['#a7795b', '#c0946c', '#8d6654', '#d2ad7d', '#a88c72'], windowColor: '#ffe0a2', heights: [5, 14], treeColor: '#64724a' },
+  { id: 'alpine', name: 'Alpine City', district: 'ALPINE CITY · NORTH QUARTER', daySky: '#a9c1d0', nightSky: '#121b2b', ground: '#202b32', road: '#303a43', sidewalk: '#65727a', buildingColors: ['#35454d', '#47555a', '#293a43', '#566165', '#33414b'], windowColor: '#b8deef', heights: [10, 28], treeColor: '#3e5b50' },
+];
 const PhysicsGame = lazy(() => import('./PhysicsGame.jsx'));
 const MODES = [
   { id: 'free', title: 'Free drive', subtitle: 'Your city. Your pace.', icon: Wind, tag: 'EXPLORE' },
@@ -32,13 +37,14 @@ const MODES = [
   { id: 'career', title: 'Career', subtitle: 'Build your driving legacy.', icon: Award, tag: '3 MISSIONS' },
 ];
 const COLORS = ['#f05b35', '#50a8ff', '#50dfb3', '#f4c84b', '#a18cff', '#edf0f4', '#292e34', '#e77d92'];
-const DEFAULT_SAVE = { coins: 1600, xp: 0, level: 1, unlocked: ['pulse'], selected: 'pulse', paint: {}, wheels: {}, upgrades: {}, completed: [], best: 0, stats: DEFAULT_STATS, daily: null, achievements: [], settings: { quality: 'High', weather: 'Clear', time: 'Dynamic', sound: true, wheel: false, transmission: 'Automatic' } };
+const DEFAULT_SAVE = { coins: 1600, xp: 0, level: 1, unlocked: ['pulse'], selected: 'pulse', paint: {}, wheels: {}, upgrades: {}, completed: [], best: 0, stats: DEFAULT_STATS, daily: null, achievements: [], settings: { quality: 'High', weather: 'Clear', time: 'Dynamic', city: 'meridian', sound: true, wheel: false, transmission: 'Automatic' } };
 
 function readSave() {
   try {
     const stored = JSON.parse(localStorage.getItem('drive-legends-save') || 'null');
     if (!stored) return normalizeProgress(DEFAULT_SAVE);
     const save = { ...DEFAULT_SAVE, ...stored, settings: { ...DEFAULT_SAVE.settings, ...stored.settings } };
+    if (!CITIES.some((city) => city.id === save.settings.city)) save.settings.city = DEFAULT_SAVE.settings.city;
     save.unlocked = Array.isArray(save.unlocked) ? [...new Set(['pulse', ...save.unlocked.filter((id) => CARS.some((car) => car.id === id))])] : ['pulse'];
     if (!save.unlocked.includes(save.selected)) save.selected = save.unlocked[0];
     return normalizeProgress(save);
@@ -135,27 +141,29 @@ function PreviewCity() {
   );
 }
 
-export function createCityBuildings() {
-  let seed = 12;
+export function createCityBuildings(cityId = 'meridian') {
+  const city = CITIES.find((item) => item.id === cityId) || CITIES[0];
+  const cityIndex = CITIES.indexOf(city);
+  let seed = 12 + cityIndex * 837;
   const rand = () => { seed = (seed * 48271) % 2147483647; return (seed - 1) / 2147483646; };
   const blocks = [];
   for (let x = -4; x <= 3; x++) for (let z = -4; z <= 3; z++) {
     if (Math.abs(x) < 1 && Math.abs(z) < 1) continue;
-    const height = 4 + rand() * 13;
-    blocks.push({ position: [x * 28 + 14 + (rand() - 0.5) * 2, height / 2, z * 28 + 14 + (rand() - 0.5) * 2], scale: [5.4 + rand() * 3, height, 5.4 + rand() * 3], color: ['#1a2730', '#202b32', '#26343a', '#17232c', '#29343a'][Math.floor(rand() * 5)] });
+    const height = city.heights[0] + rand() * (city.heights[1] - city.heights[0]);
+    blocks.push({ position: [x * 28 + 14 + (rand() - 0.5) * 2, height / 2, z * 28 + 14 + (rand() - 0.5) * 2], scale: [5.4 + rand() * 3, height, 5.4 + rand() * 3], color: city.buildingColors[Math.floor(rand() * city.buildingColors.length)] });
   }
   return blocks;
 }
 
-function DayNightRig({ weather, time, daylight }) {
+function DayNightRig({ weather, time, daylight, city }) {
   const background = useRef();
   const fog = useRef();
   const hemisphere = useRef();
   const ambient = useRef();
   const sun = useRef();
   const warmLight = useRef();
-  const dayColor = useMemo(() => new THREE.Color('#9aafb1'), []);
-  const nightColor = useMemo(() => new THREE.Color('#111923'), []);
+  const dayColor = useMemo(() => new THREE.Color(city.daySky), [city]);
+  const nightColor = useMemo(() => new THREE.Color(city.nightSky), [city]);
   const daylightColor = useMemo(() => new THREE.Color('#fff1d2'), []);
   const moonlightColor = useMemo(() => new THREE.Color('#91b5ff'), []);
   const skyColor = useMemo(() => new THREE.Color(), []);
@@ -224,11 +232,11 @@ function HighwaySign({ position, label }) {
   </group>;
 }
 
-function HighwayEnvironment({ weather, time, playerPosition }) {
+function HighwayEnvironment({ weather, time, playerPosition, city }) {
   const daylight = useRef(1);
   const center = -9900;
   return <>
-    <DayNightRig weather={weather} time={time} daylight={daylight} />
+    <DayNightRig weather={weather} time={time} daylight={daylight} city={city} />
     <group>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.26, center]} receiveShadow><planeGeometry args={[80, 20000]} /><meshStandardMaterial color="#252b2d" roughness={0.96} /></mesh>
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, center]} receiveShadow><planeGeometry args={[16, 20000]} /><meshStandardMaterial color={weather === 'Rain' ? '#20272b' : '#30363a'} roughness={weather === 'Rain' ? 0.26 : 0.76} metalness={weather === 'Rain' ? 0.16 : 0.03} /></mesh>
@@ -247,21 +255,22 @@ function HighwayEnvironment({ weather, time, playerPosition }) {
   </>;
 }
 
-export function RoadWorld({ weather, time, buildings, mode = 'city', playerPosition }) {
+export function RoadWorld({ weather, time, buildings, mode = 'city', playerPosition, cityId = 'meridian' }) {
+  const city = CITIES.find((item) => item.id === cityId) || CITIES[0];
   const daylight = useRef(1);
-  if (mode === 'highway') return <HighwayEnvironment weather={weather} time={time} playerPosition={playerPosition} />;
+  if (mode === 'highway') return <HighwayEnvironment weather={weather} time={time} playerPosition={playerPosition} city={city} />;
   return <>
-    <DayNightRig weather={weather} time={time} daylight={daylight} />
+    <DayNightRig weather={weather} time={time} daylight={daylight} city={city} />
     <group>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.26, 0]} receiveShadow><planeGeometry args={[240, 240]} /><meshStandardMaterial color={weather === 'Rain' ? '#182126' : '#20282b'} roughness={weather === 'Rain' ? 0.34 : 0.92} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.26, 0]} receiveShadow><planeGeometry args={[240, 240]} /><meshStandardMaterial color={weather === 'Rain' ? '#182126' : city.ground} roughness={weather === 'Rain' ? 0.28 : 0.92} metalness={weather === 'Rain' ? 0.18 : 0.02} /></mesh>
       {Array.from({ length: 9 }, (_, i) => i - 4).map((n) => (
         <group key={`road-${n}`}>
           {[-1, 1].map((side) => <group key={`sidewalk-${n}-${side}`}>
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[n * 28 + side * 5.85, -0.135, 0]}><planeGeometry args={[2.2, 240]} /><meshStandardMaterial color="#59605d" roughness={0.92} /></mesh>
-            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.135, n * 28 + side * 5.85]}><planeGeometry args={[240, 2.2]} /><meshStandardMaterial color="#59605d" roughness={0.92} /></mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[n * 28 + side * 5.85, -0.135, 0]}><planeGeometry args={[2.2, 240]} /><meshStandardMaterial color={city.sidewalk} roughness={0.92} /></mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.135, n * 28 + side * 5.85]}><planeGeometry args={[240, 2.2]} /><meshStandardMaterial color={city.sidewalk} roughness={0.92} /></mesh>
           </group>)}
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[n * 28, -0.2, 0]} receiveShadow><planeGeometry args={[9.5, 240]} /><meshStandardMaterial color="#30363a" roughness={weather === 'Rain' ? 0.3 : 0.8} /></mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, n * 28]} receiveShadow><planeGeometry args={[240, 9.5]} /><meshStandardMaterial color="#30363a" roughness={weather === 'Rain' ? 0.3 : 0.8} /></mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[n * 28, -0.2, 0]} receiveShadow><planeGeometry args={[9.5, 240]} /><meshStandardMaterial color={city.road} roughness={weather === 'Rain' ? 0.22 : 0.78} metalness={weather === 'Rain' ? 0.22 : 0.03} /></mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.2, n * 28]} receiveShadow><planeGeometry args={[240, 9.5]} /><meshStandardMaterial color={city.road} roughness={weather === 'Rain' ? 0.22 : 0.78} metalness={weather === 'Rain' ? 0.22 : 0.03} /></mesh>
           {Array.from({ length: 12 }, (_, j) => (
             <group key={`marks-${n}-${j}`}>
               <mesh rotation={[-Math.PI / 2, 0, 0]} position={[n * 28, -0.185, (j - 5.5) * 18]}><planeGeometry args={[0.12, 5]} /><meshBasicMaterial color="#c8c0a3" transparent opacity={0.56} /></mesh>
@@ -277,8 +286,8 @@ export function RoadWorld({ weather, time, buildings, mode = 'city', playerPosit
         </group>
       ))}
       <Crosswalks />
-      <Instances buildings={buildings} />
-      <StreetDetails daylight={daylight} />
+      <Instances buildings={buildings} windowColor={city.windowColor} />
+      <StreetDetails daylight={daylight} treeColor={city.treeColor} />
       <TrafficSignals />
       {time === 'Night' && <Stars radius={180} depth={50} count={700} factor={3} fade speed={0.1} />}
       {time === 'Dynamic' && <DynamicStars daylight={daylight} />}
@@ -287,8 +296,20 @@ export function RoadWorld({ weather, time, buildings, mode = 'city', playerPosit
   </>;
 }
 
-function Instances({ buildings }) {
+function Instances({ buildings, windowColor }) {
   const mesh = useRef();
+  const windows = useRef();
+  const windowPositions = useMemo(() => buildings.flatMap((building) => {
+    const [x, y, z] = building.position;
+    const [width, height, depth] = building.scale;
+    const rows = Math.max(1, Math.floor((height - 1) / 1.7));
+    const columns = Math.max(2, Math.floor(width / 1.25));
+    return Array.from({ length: rows * columns }, (_, index) => {
+      const column = index % columns;
+      const row = Math.floor(index / columns);
+      return [x - width / 2 + (column + 0.5) * width / columns, y - height / 2 + 1 + row * 1.7, z + depth / 2 + 0.018];
+    });
+  }), [buildings]);
   useEffect(() => {
     if (!mesh.current) return;
     const dummy = new THREE.Object3D();
@@ -301,8 +322,20 @@ function Instances({ buildings }) {
     });
     mesh.current.instanceMatrix.needsUpdate = true;
     if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
-  }, [buildings]);
-  return <instancedMesh ref={mesh} args={[undefined, undefined, buildings.length]} castShadow receiveShadow><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial roughness={0.82} metalness={0.08} /></instancedMesh>;
+    if (windows.current) {
+      const dummy = new THREE.Object3D();
+      windowPositions.forEach((position, index) => {
+        dummy.position.set(...position);
+        dummy.updateMatrix();
+        windows.current.setMatrixAt(index, dummy.matrix);
+      });
+      windows.current.instanceMatrix.needsUpdate = true;
+    }
+  }, [buildings, windowPositions]);
+  return <>
+    <instancedMesh ref={mesh} args={[undefined, undefined, buildings.length]} castShadow receiveShadow><boxGeometry args={[1, 1, 1]} /><meshStandardMaterial roughness={0.82} metalness={0.08} /></instancedMesh>
+    <instancedMesh ref={windows} args={[undefined, undefined, windowPositions.length]}><boxGeometry args={[0.48, 0.72, 0.025]} /><meshStandardMaterial color={windowColor} emissive={windowColor} emissiveIntensity={0.12} roughness={0.34} metalness={0.28} /></instancedMesh>
+  </>;
 }
 
 function Crosswalks() {
@@ -341,7 +374,7 @@ function Signal({ position, phase }) {
   </group>;
 }
 
-function StreetDetails({ daylight }) {
+function StreetDetails({ daylight, treeColor }) {
   const bulbs = useRef([]);
   const lights = useRef([]);
   const lampPositions = useMemo(() => {
@@ -372,7 +405,7 @@ function StreetDetails({ daylight }) {
       {Array.from({ length: 12 }, (_, i) => (
         <group key={`tree-${i}`} position={[(i % 4 - 1.5) * 24 + 7, 0, (Math.floor(i / 4) - 1) * 24 + 9]}>
           <mesh position={[0, 1, 0]}><cylinderGeometry args={[0.14, 0.2, 2, 7]} /><meshStandardMaterial color="#554b3d" /></mesh>
-          <mesh position={[0, 2.4, 0]}><icosahedronGeometry args={[1.1, 1]} /><meshStandardMaterial color="#42614c" roughness={1} /></mesh>
+          <mesh position={[0, 2.4, 0]}><icosahedronGeometry args={[1.1, 1]} /><meshStandardMaterial color={treeColor} roughness={1} /></mesh>
         </group>
       ))}
     </group>
