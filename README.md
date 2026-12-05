@@ -51,5 +51,5 @@ Choose between Meridian, Sol Coast, and Alpine City in Settings, along with
 Day, Night, or Dynamic lighting, Clear, Cloudy, Rain, Thunderstorm, Snow, or Fog
 weather, and graphics quality. Snow and wet weather reduce tire grip. Select a
 camera angle from the in-game camera menu or press **C** to cycle through all
-six views. Engine, wind, tire, reverse, horn, and boost sounds start after your
-first pointer interaction and can be disabled in Settings.
+six views. Engine, wind, tire, reverse, horn, boost, rain, and thunder sounds
+start after your first pointer interaction and can be disabled in Settings.
