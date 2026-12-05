@@ -634,7 +634,7 @@ export function EngineSound({ enabled, speed, mode, weather }) {
       thunderGain.gain.linearRampToValueAtTime(0.075, now + 0.1);
       thunderGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
       audio.current.nextThunderAt = now + 9 + Math.random() * 14;
-    } else {
+    } else if (weather !== 'Thunderstorm') {
       thunderGain.gain.setTargetAtTime(0.0001, now, 0.3);
     }
   });
