@@ -183,10 +183,12 @@ function DrivingCar({ car, paint, wheelStyle, upgrade, weather, transmission, sp
         driftCombo.current = 1;
       }
     }
-    const grip = input.handbrake ? 1.15 : (weather === 'Rain' ? 5.2 : 8.2) + (upgrade?.handling || 0) * 0.6;
+    const wetWeather = weather === 'Rain' || weather === 'Thunderstorm';
+    const weatherGrip = weather === 'Snow' ? 3.5 : wetWeather ? 5.2 : 8.2;
+    const grip = input.handbrake ? 1.15 : weatherGrip + (upgrade?.handling || 0) * 0.6;
     rb.applyImpulse({ x: -side.current.x * lateral * grip * delta * rb.mass(), y: 0, z: -side.current.z * lateral * grip * delta * rb.mass() }, true);
     const rollingResistance = input.forward ? 0.035 : 0.12;
-    const aerodynamicDrag = speed * speed * (weather === 'Rain' ? 0.00135 : 0.0011);
+    const aerodynamicDrag = speed * speed * (weather === 'Snow' ? 0.00145 : wetWeather ? 0.00135 : 0.0011);
     const drag = rollingResistance + aerodynamicDrag;
     if (speed > 0.01) rb.applyImpulse({ x: -vel.x / speed * drag * delta * rb.mass(), y: 0, z: -vel.z / speed * drag * delta * rb.mass() }, true);
     if (input.handbrake && speed > 0.1) rb.applyImpulse({ x: -forward.current.x * stats.brake * 0.6 * delta * rb.mass(), y: 0, z: -forward.current.z * stats.brake * 0.6 * delta * rb.mass() }, true);
