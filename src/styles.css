@@ -218,9 +218,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .score-box strong { margin-top: 4px; font-family: 'Barlow Condensed', sans-serif; font-size: 23px; letter-spacing: 1px; }
 .score-box span { display: flex; align-items: center; gap: 4px; color: #f6cc82; font-size: 8px; }
 .game-right-hud { position: absolute; right: 4.3%; top: 99px; width: 184px; display: flex; flex-direction: column; gap: 9px; animation: hud-arrive .45s .16s both; }
-.camera-switch { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; text-align: left; padding: 9px 11px; background: rgba(8, 15, 20, .72); border: 1px solid rgba(223, 235, 239, .19); }
+.camera-switch { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; text-align: left; padding: 9px 11px; background: rgba(8, 15, 20, .72); border: 1px solid rgba(223, 235, 239, .19); pointer-events: auto; }
 .camera-switch span { grid-column: 1; color: #91a0a3; font-size: 7px; letter-spacing: 1px; }
-.camera-switch strong { grid-column: 1; margin-top: 3px; font-size: 9px; letter-spacing: .9px; }
+.camera-switch select { grid-column: 1; margin-top: 3px; padding: 0; appearance: none; border: 0; outline: 0; background: transparent; color: #f3f5f6; font: 600 9px 'DM Sans', sans-serif; letter-spacing: .9px; cursor: pointer; }
+.camera-switch select option { color: #f3f5f6; background: #101923; }
 .camera-switch svg { grid-column: 2; grid-row: 1 / span 2; color: var(--orange); }
 .speed-card { display: flex; gap: 12px; align-items: center; padding: 11px; background: rgba(8, 15, 20, .77); border: 1px solid rgba(223, 235, 239, .19); }
 .speed-ring { position: relative; width: 83px; height: 83px; border-radius: 50%; border: 2px solid rgba(207, 220, 221, .15); display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -351,6 +352,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .settings-panel { padding: 20px 16px; }
   .setting-row { min-height: 65px; }
   .setting-row small { font-size: 8px; }
+  .option-group { flex-wrap: wrap; justify-content: flex-end; }
   .option-group button { padding: 7px 6px; font-size: 7px; }
   .settings-note { bottom: 12px; font-size: 8px; }
   .garage-layout { display: block; height: calc(100% - 65px); overflow: auto; padding: 24px 7% 58px; }

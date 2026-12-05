@@ -27,7 +27,7 @@ directory with a static web server.
 - **Hold Shift while accelerating:** nitro boost (recharges when not in use)
 - **Q / E:** downshift / upshift (Manual transmission setting)
 - **H:** horn
-- **C:** cycle chase, cockpit, hood, and top-down cameras
+- **C:** cycle chase, cockpit, hood, top-down, cinematic, and reverse cameras
 - **R:** reset the car
 - **Escape:** pause
 
@@ -47,6 +47,8 @@ and hold at least 100 km/h for 15 seconds. The profile tracks daily challenges,
 achievements, driving statistics, XP, and credits. Progress, cars, tuning,
 customisation, and settings are stored in browser `localStorage`.
 
-Choose Day, Night, or Dynamic lighting and Clear, Rain, or Fog weather in
-Settings. Engine, wind, tire, reverse, horn, and boost sounds start after your
-first pointer interaction and can be disabled in Settings.
+Choose between Meridian, Sol Coast, and Alpine City in Settings, along with
+Day, Night, or Dynamic lighting, Clear, Rain, or Fog weather, and graphics
+quality. Select a camera angle from the in-game camera menu or press **C** to
+cycle through all six views. Engine, wind, tire, reverse, horn, and boost sounds
+start after your first pointer interaction and can be disabled in Settings.
