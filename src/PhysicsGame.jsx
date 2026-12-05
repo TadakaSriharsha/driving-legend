@@ -359,7 +359,7 @@ export default function PhysicsGame({ car, save, mode, transmission, speed, stee
   return <>
     <CameraSetup cameraMode={cameraMode} />
     <RoadWorld weather={save.settings.weather} time={save.settings.time} buildings={buildings} mode={mode} playerPosition={playerPosition} cityId={save.settings.city} />
-    <EngineSound enabled={save.settings.sound} speed={speed} mode={mode} />
+    <EngineSound enabled={save.settings.sound} speed={speed} mode={mode} weather={save.settings.weather} />
     <Physics gravity={[0, -9.81, 0]} timeStep="vary" paused={paused}>
       <RigidBody type="fixed" position={[0, ROAD_SURFACE_Y - 0.25, mode === 'highway' ? -9900 : 0]} userData={{ kind: 'ground' }}><CuboidCollider args={[mode === 'highway' ? 80 : 120, 0.25, mode === 'highway' ? 10100 : 120]} /></RigidBody>
       {mode !== 'highway' && <BuildingColliders buildings={buildings} />}

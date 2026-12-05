@@ -493,7 +493,7 @@ function WeatherParticles({ playerPosition, kind = 'rain', intensity = 1 }) {
   </points>;
 }
 
-export function EngineSound({ enabled, speed, mode }) {
+export function EngineSound({ enabled, speed, mode, weather }) {
   const audio = useRef(null);
   useEffect(() => {
     if (!enabled) return undefined;
@@ -518,6 +518,12 @@ export function EngineSound({ enabled, speed, mode }) {
       const boostGain = context.createGain();
       const windFilter = context.createBiquadFilter();
       const windGain = context.createGain();
+      const rainFilter = context.createBiquadFilter();
+      const rainGain = context.createGain();
+      const rain = context.createBufferSource();
+      const thunderFilter = context.createBiquadFilter();
+      const thunderGain = context.createGain();
+      const thunder = context.createBufferSource();
       const windBuffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
       const noise = windBuffer.getChannelData(0);
       for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 2 - 1;
@@ -545,6 +551,17 @@ export function EngineSound({ enabled, speed, mode }) {
       windFilter.type = 'lowpass';
       windFilter.frequency.value = 700;
       windGain.gain.value = 0.0001;
+      rainFilter.type = 'bandpass';
+      rainFilter.frequency.value = 1500;
+      rainFilter.Q.value = 0.55;
+      rainGain.gain.value = 0.0001;
+      rain.buffer = windBuffer;
+      rain.loop = true;
+      thunderFilter.type = 'lowpass';
+      thunderFilter.frequency.value = 180;
+      thunderGain.gain.value = 0.0001;
+      thunder.buffer = windBuffer;
+      thunder.loop = true;
       low.frequency.value = 48;
       high.frequency.value = 96;
       low.connect(filter);
@@ -560,6 +577,12 @@ export function EngineSound({ enabled, speed, mode }) {
       wind.connect(windFilter);
       windFilter.connect(windGain);
       windGain.connect(master);
+      rain.connect(rainFilter);
+      rainFilter.connect(rainGain);
+      rainGain.connect(master);
+      thunder.connect(thunderFilter);
+      thunderFilter.connect(thunderGain);
+      thunderGain.connect(master);
       filter.connect(gain);
       gain.connect(master);
       master.connect(context.destination);
@@ -570,7 +593,9 @@ export function EngineSound({ enabled, speed, mode }) {
       reverse.start();
       boost.start();
       wind.start();
-      audio.current = { context, gain, low, high, horn, hornGain, squeal, squealGain, reverse, reverseGain, boost, boostGain, wind, windGain };
+      rain.start();
+      thunder.start();
+      audio.current = { context, gain, low, high, horn, hornGain, squeal, squealGain, reverse, reverseGain, boost, boostGain, wind, windGain, rain, rainGain, rainFilter, thunder, thunderGain, thunderFilter, nextThunderAt: context.currentTime + 5 + Math.random() * 7 };
       context.resume().catch((error) => console.warn('Engine audio could not start:', error));
     };
     window.addEventListener('pointerdown', start, { once: true });
@@ -578,8 +603,8 @@ export function EngineSound({ enabled, speed, mode }) {
       active = false;
       window.removeEventListener('pointerdown', start);
       if (audio.current) {
-        const { context, low, high, horn, squeal, reverse, boost, wind } = audio.current;
-        [low, high, horn, squeal, reverse, boost, wind].forEach((source) => source.stop());
+        const { context, low, high, horn, squeal, reverse, boost, wind, rain, thunder } = audio.current;
+        [low, high, horn, squeal, reverse, boost, wind, rain, thunder].forEach((source) => source.stop());
         context.close().catch((error) => console.warn('Engine audio could not close:', error));
         audio.current = null;
       }
@@ -587,7 +612,7 @@ export function EngineSound({ enabled, speed, mode }) {
   }, [enabled]);
   useFrame(() => {
     if (!audio.current) return;
-    const { context, gain, low, high, hornGain, squeal, squealGain, reverse, reverseGain, boost, boostGain, windGain } = audio.current;
+    const { context, gain, low, high, hornGain, squeal, squealGain, reverse, reverseGain, boost, boostGain, windGain, rainGain, rainFilter, thunderGain, thunderFilter } = audio.current;
     const now = context.currentTime;
     const engine = Math.min(1, speed / 150);
     low.frequency.setTargetAtTime(42 + engine * 105, now, 0.08);
@@ -601,6 +626,17 @@ export function EngineSound({ enabled, speed, mode }) {
     boost.frequency.setTargetAtTime(420 + engine * 420, now, 0.08);
     boostGain.gain.setTargetAtTime(input.nitro && input.forward ? 0.012 : 0.0001, now, 0.08);
     windGain.gain.setTargetAtTime(Math.min(0.012, speed / 12000) * (mode === 'highway' ? 1.35 : 1), now, 0.16);
+    rainFilter.frequency.setTargetAtTime(weather === 'Thunderstorm' ? 1050 : 1500, now, 0.25);
+    rainGain.gain.setTargetAtTime(weather === 'Thunderstorm' ? 0.075 : weather === 'Rain' ? 0.045 : 0.0001, now, 0.4);
+    if (weather === 'Thunderstorm' && now >= audio.current.nextThunderAt) {
+      thunderGain.gain.cancelScheduledValues(now);
+      thunderGain.gain.setValueAtTime(0.0001, now);
+      thunderGain.gain.linearRampToValueAtTime(0.075, now + 0.1);
+      thunderGain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
+      audio.current.nextThunderAt = now + 9 + Math.random() * 14;
+    } else {
+      thunderGain.gain.setTargetAtTime(0.0001, now, 0.3);
+    }
   });
   return null;
 }
