@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { Physics, RigidBody, CuboidCollider } from '@react-three/rapier';
 import * as THREE from 'three';
-import { CarModel, Checkpoint, EngineSound, ParkingBay, RoadWorld, createCityBuildings, input } from './App.jsx';
+import { CarModel, Checkpoint, EngineSound, ParkingBay, RoadWorld, TRAFFIC_SIGNAL_POSITIONS, createCityBuildings, input } from './App.jsx';
 
 function TrafficCar({ start, color, index, positions, direction = 1, highway = false }) {
   const ref = useRef();
@@ -351,6 +351,15 @@ function BuildingColliders({ buildings }) {
   return <>{buildings.map((building, index) => <RigidBody key={index} type="fixed" position={building.position} colliders={false} userData={{ kind: 'building' }}><CuboidCollider args={[building.scale[0] / 2, building.scale[1] / 2, building.scale[2] / 2]} /></RigidBody>)}</>;
 }
 
+function TrafficSignalColliders({ onCollision }) {
+  return <>{TRAFFIC_SIGNAL_POSITIONS.map(({ x, z }) => (
+    <RigidBody key={`${x}-${z}`} type="fixed" position={[x, 2.2, z]} colliders={false} onCollisionEnter={() => onCollision('signal')}>
+      <CuboidCollider args={[0.14, 2.2, 0.14]} />
+      <CuboidCollider position={[0, 2.2, 0]} args={[0.21, 0.48, 0.18]} />
+    </RigidBody>
+  ))}</>;
+}
+
 export default function PhysicsGame({ car, save, mode, transmission, speed, steering, careerStage, onTelemetry, onCollision, onRuleViolation, onFinish, onReady, cameraMode, paused }) {
   const playerPosition = useRef([0, 1, 0]);
   const upgrades = save.upgrades[car.id] || {};
@@ -363,6 +372,7 @@ export default function PhysicsGame({ car, save, mode, transmission, speed, stee
     <Physics gravity={[0, -9.81, 0]} timeStep="vary" paused={paused}>
       <RigidBody type="fixed" position={[0, ROAD_SURFACE_Y - 0.25, mode === 'highway' ? -9900 : 0]} userData={{ kind: 'ground' }}><CuboidCollider args={[mode === 'highway' ? 80 : 120, 0.25, mode === 'highway' ? 10100 : 120]} /></RigidBody>
       {mode !== 'highway' && <BuildingColliders buildings={buildings} />}
+      {mode !== 'highway' && <TrafficSignalColliders onCollision={onCollision} />}
       <DrivingCar car={car} paint={save.paint[car.id] || car.color} wheelStyle={save.wheels[car.id] || 'Alloy'} upgrade={upgrades} weather={save.settings.weather} transmission={transmission} speed={speed} steering={steering} cameraMode={cameraMode} mode={mode} careerStage={careerStage} paused={paused} positionRef={playerPosition} onTelemetry={onTelemetry} onCollision={onCollision} onRuleViolation={onRuleViolation} onFinish={onFinish} />
       <Traffic playerPosition={playerPosition} collision={onCollision} paused={paused} mode={mode} />
     </Physics>

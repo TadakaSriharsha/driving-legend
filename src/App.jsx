@@ -26,6 +26,7 @@ export const CITIES = [
   { id: 'sol', name: 'Sol Coast', district: 'SOL COAST · MARINA DISTRICT', daySky: '#d8bba0', nightSky: '#251b22', ground: '#38332e', road: '#48413b', sidewalk: '#887d6d', buildingColors: ['#a7795b', '#c0946c', '#8d6654', '#d2ad7d', '#a88c72'], windowColor: '#ffe0a2', heights: [5, 14], treeColor: '#64724a' },
   { id: 'alpine', name: 'Alpine City', district: 'ALPINE CITY · NORTH QUARTER', daySky: '#a9c1d0', nightSky: '#121b2b', ground: '#202b32', road: '#303a43', sidewalk: '#65727a', buildingColors: ['#35454d', '#47555a', '#293a43', '#566165', '#33414b'], windowColor: '#b8deef', heights: [10, 28], treeColor: '#3e5b50' },
 ];
+export const TRAFFIC_SIGNAL_POSITIONS = [-84, 0, 84].flatMap((z) => [-1, 1].map((side) => ({ x: side * 5.2, z, phase: Math.floor(z / 84) })));
 const WEATHER_OPTIONS = ['Clear', 'Cloudy', 'Rain', 'Thunderstorm', 'Snow', 'Fog'];
 const PhysicsGame = lazy(() => import('./PhysicsGame.jsx'));
 const MODES = [
@@ -406,8 +407,7 @@ function Crosswalks() {
 }
 
 function TrafficSignals() {
-  const signals = useMemo(() => [-84, 0, 84].flatMap((z) => [-1, 1].map((side) => ({ z, side }))), []);
-  return <>{signals.map(({ z, side }) => <Signal key={`${z}-${side}`} position={[side * 5.2, 0, z]} phase={Math.floor(z / 84)} />)}</>;
+  return <>{TRAFFIC_SIGNAL_POSITIONS.map(({ x, z, phase }) => <Signal key={`${x}-${z}`} position={[x, 0, z]} phase={phase} />)}</>;
 }
 
 function Signal({ position, phase }) {
@@ -772,9 +772,9 @@ function App() {
   const handleCollision = useCallback((kind) => {
     setScore((value) => Math.max(0, value - 100));
     setSave((current) => applyProgress(current, { collisions: 1 }));
-    if (kind === 'traffic') {
+    if (kind === 'traffic' || kind === 'signal') {
       setPaused(true);
-      setRunResult({ type: 'crash' });
+      setRunResult({ type: 'crash', cause: kind });
       return;
     }
     setWarning('COLLISION  −100');
@@ -990,6 +990,7 @@ const CAMERAS = ['CHASE', 'COCKPIT', 'HOOD', 'TOP DOWN', 'CINEMATIC', 'REVERSE']
 function GameUI({ save, car, mode, careerStage, telemetry, timeLeft, score, warning, paused, runResult, setPaused, cameraMode, setCameraMode, onExit, onStart }) {
   const modeName = MODES.find((item) => item.id === mode)?.title || 'Free drive';
   const timer = `${String(Math.floor(timeLeft / 60)).padStart(2, '0')}:${String(timeLeft % 60).padStart(2, '0')}`;
+  const collisionTarget = runResult?.cause === 'signal' ? 'a traffic signal' : 'another vehicle';
   const press = (key, value) => (event) => {
     event.preventDefault();
     if (value && event.pointerId !== undefined && event.currentTarget?.setPointerCapture) {
@@ -1065,7 +1066,7 @@ function GameUI({ save, car, mode, careerStage, telemetry, timeLeft, score, warn
     <div className="game-bottom"><div className="control-hint"><span>WASD</span> DRIVE <i /> <span>SHIFT</span> NITRO {save.settings.transmission === 'Manual' && car.type !== 'ELECTRIC' && <> <i /> <span>Q / E</span> GEAR</>} <i /> <span>SPACE</span> HANDBRAKE <i /> <span>H</span> HORN <i /> <span>C</span> CAMERA <i /> <span>R</span> RESET</div><div className="desktop-controls"><div className="steer-pair"><button type="button" className={input.left ? 'active' : ''} aria-label="Steer left" aria-pressed={input.left} {...bindHold('left')}><ChevronLeft /></button><button type="button" className={input.right ? 'active' : ''} aria-label="Steer right" aria-pressed={input.right} {...bindHold('right')}><ChevronRight /></button></div>{save.settings.transmission === 'Manual' && car.type !== 'ELECTRIC' && <div className="gear-pair"><button className="pedal gear-pedal" aria-label="Shift down" {...bindHold('shiftDown')} onClick={() => tapInput('shiftDown')}>−<small>GEAR</small></button><button className="pedal gear-pedal" aria-label="Shift up" {...bindHold('shiftUp')} onClick={() => tapInput('shiftUp')}>+<small>GEAR</small></button></div>}<button className="pedal handbrake-pedal" {...bindHold('handbrake')}>HANDBRAKE</button><button className="pedal horn-pedal" {...bindHold('horn')}><Volume2 size={13} /> HORN</button><button className="pedal brake-pedal" {...bindHold('reverse')}>BRAKE<span>REVERSE</span></button><button className={`pedal nitro-pedal ${telemetry.boosting ? 'active' : ''}`} {...bindHold('nitro')}><Zap size={13} /> BOOST</button><button className="pedal accel-pedal" {...bindHold('forward')}>ACCELERATE<ArrowUp size={14} /></button></div></div>
     {save.settings.wheel && <div className="steering-wheel" {...bindSteerWheel}><div>◉</div><small>STEER</small></div>}
     {warning && <motion.div className="collision-warning" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}><Shield size={15} /> {warning}</motion.div>}
-    <AnimatePresence>{paused && <motion.div className="pause-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><motion.div className="pause-panel" initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }}><div className="eyebrow"><span className="live-dot" /> {runResult?.type === 'complete' || runResult?.type === 'timeout' ? 'RUN COMPLETE' : runResult?.type === 'crash' ? 'VEHICLE COLLISION' : 'DRIVE PAUSED'}</div><h2>{runResult?.type === 'timeout' ? 'TIME’S UP' : runResult?.type === 'complete' ? 'CHECKPOINT REACHED' : runResult?.type === 'crash' ? 'RUN OVER' : 'TAKE A BREATHER.'}</h2><p>{runResult?.type === 'timeout' ? 'The clock ran out. Give it another try or head back to the club.' : runResult?.type === 'complete' ? 'You reached the objective. Your rewards have been added to your driver profile.' : runResult?.type === 'crash' ? 'Your car touched another vehicle. This run is over. Try again or return to the club.' : 'Your drive is paused. The city will be right here when you’re ready.'}</p>{!runResult && <button className="button-primary" onClick={() => setPaused(false)}><Play size={15} fill="currentColor" /> RESUME DRIVE</button>}<button className="button-secondary" onClick={onExit}><ArrowLeft size={15} /> EXIT TO CLUB</button>{runResult && <button className="retry-button" onClick={() => onStart(mode)}><RotateCcw size={14} /> DRIVE AGAIN</button>}</motion.div></motion.div>}</AnimatePresence>
+    <AnimatePresence>{paused && <motion.div className="pause-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><motion.div className="pause-panel" initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }}><div className="eyebrow"><span className="live-dot" /> {runResult?.type === 'complete' || runResult?.type === 'timeout' ? 'RUN COMPLETE' : runResult?.type === 'crash' ? runResult.cause === 'signal' ? 'SIGNAL COLLISION' : 'VEHICLE COLLISION' : 'DRIVE PAUSED'}</div><h2>{runResult?.type === 'timeout' ? 'TIME’S UP' : runResult?.type === 'complete' ? 'CHECKPOINT REACHED' : runResult?.type === 'crash' ? 'RUN OVER' : 'TAKE A BREATHER.'}</h2><p>{runResult?.type === 'timeout' ? 'The clock ran out. Give it another try or head back to the club.' : runResult?.type === 'complete' ? 'You reached the objective. Your rewards have been added to your driver profile.' : runResult?.type === 'crash' ? `Your car hit ${collisionTarget}. This run is over. Try again or return to the club.` : 'Your drive is paused. The city will be right here when you’re ready.'}</p>{!runResult && <button className="button-primary" onClick={() => setPaused(false)}><Play size={15} fill="currentColor" /> RESUME DRIVE</button>}<button className="button-secondary" onClick={onExit}><ArrowLeft size={15} /> EXIT TO CLUB</button>{runResult && <button className="retry-button" onClick={() => onStart(mode)}><RotateCcw size={14} /> DRIVE AGAIN</button>}</motion.div></motion.div>}</AnimatePresence>
   </motion.div>;
 }
 
