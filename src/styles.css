@@ -337,7 +337,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .hero-meta { display: none; }
   .hero-actions { gap: 6px; }
   .button-primary, .button-secondary { min-height: 41px; padding: 0 12px; font-size: 8px; }
-  .hero-car-label { top: 42%; right: 8%; }
+  .hero-car-label { top: 53%; right: 8%; }
   .mode-dock { left: 5%; right: 5%; bottom: 58px; width: auto; }
   .mode-cards { grid-template-columns: repeat(7, minmax(112px, 1fr)); overflow-x: auto; padding: 0 1px 5px; scrollbar-width: none; }
   .mode-cards::-webkit-scrollbar { display: none; }
@@ -419,4 +419,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .handbrake-pedal, .horn-pedal, .nitro-pedal { min-width: 34px; }
   .gear-pedal { min-width: 29px; }
   .accel-pedal { min-width: 47px; }
+}
+@media (max-width: 680px) and (max-height: 700px) {
+  .hero-car-label { display: none; }
 }
