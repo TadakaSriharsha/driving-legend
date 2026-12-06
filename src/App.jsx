@@ -66,6 +66,15 @@ export const input = { forward: false, reverse: false, left: false, right: false
 export function CarModel({ color = '#f05b35', scale = 1, wheels = true, type = 'SPORTS', wheelStyle = 'Alloy', wheelSpeed = 0, steering = 0, suspension }) {
   const wheelRefs = useRef([]);
   const model = useRef();
+  const sideWindowShape = useMemo(() => {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.68, -0.17);
+    shape.lineTo(-0.46, 0.17);
+    shape.lineTo(0.42, 0.17);
+    shape.lineTo(0.68, -0.17);
+    shape.closePath();
+    return shape;
+  }, []);
   const isSuv = type === 'SUV';
   const isHatch = type === 'HATCHBACK' || type === 'ELECTRIC';
   const bodyLength = isHatch ? 3.2 : 3.55;
@@ -87,6 +96,22 @@ export function CarModel({ color = '#f05b35', scale = 1, wheels = true, type = '
       <mesh castShadow position={[0, bodyHeight + cabinHeight * 0.48, -0.12]}><boxGeometry args={[isSuv ? 1.62 : 1.55, cabinHeight, isHatch ? 1.7 : 1.75]} /><meshStandardMaterial color="#18232c" metalness={0.52} roughness={0.24} /></mesh>
       <mesh position={[0, bodyHeight + cabinHeight * 0.48, -0.11]}><boxGeometry args={[1.42, cabinHeight * 0.7, isHatch ? 1.52 : 1.58]} /><meshStandardMaterial color="#172834" metalness={0.3} roughness={0.18} /></mesh>
       <mesh position={[0, bodyHeight + cabinHeight * 0.36, -0.94]}><boxGeometry args={[1.44, 0.06, 0.035]} /><meshStandardMaterial color="#263a47" metalness={0.4} roughness={0.16} /></mesh>
+      {[-1, 1].map((side) => (
+        <group key={`side-detail-${side}`}>
+          <mesh position={[side * 0.79, bodyHeight + cabinHeight * 0.48, -0.12]} rotation={[0, side * Math.PI / 2, 0]}>
+            <shapeGeometry args={[sideWindowShape]} />
+            <meshStandardMaterial color="#31505e" metalness={0.42} roughness={0.17} />
+          </mesh>
+          <mesh position={[side * 0.79, bodyHeight + cabinHeight * 0.48, 0.12]}><boxGeometry args={[0.035, cabinHeight * 0.62, 0.06]} /><meshStandardMaterial color={color} metalness={0.62} roughness={0.28} /></mesh>
+          <mesh position={[side * 1.03, bodyHeight + 0.26, -0.48]} castShadow><boxGeometry args={[0.2, 0.11, 0.24]} /><meshStandardMaterial color={color} metalness={0.62} roughness={0.28} /></mesh>
+          <mesh position={[side * 0.925, 0.47, 0.34]}><boxGeometry args={[0.035, 0.045, 0.2]} /><meshStandardMaterial color="#aebbc0" metalness={0.82} roughness={0.24} /></mesh>
+          <mesh position={[side * 0.91, 0.24, 0]}><boxGeometry args={[0.09, 0.11, 1.25]} /><meshStandardMaterial color="#252c30" metalness={0.36} roughness={0.52} /></mesh>
+        </group>
+      ))}
+      <mesh position={[0, bodyHeight + 0.16, -0.55]}><boxGeometry args={[0.035, 0.018, 0.82]} /><meshStandardMaterial color="#c7a68a" metalness={0.6} roughness={0.34} /></mesh>
+      <mesh position={[0, 0.34, -bodyLength / 2 - 0.06]}><boxGeometry args={[1.12, 0.14, 0.08]} /><meshStandardMaterial color="#101619" metalness={0.42} roughness={0.38} /></mesh>
+      <mesh position={[0, 0.36, -bodyLength / 2 - 0.105]}><boxGeometry args={[0.16, 0.045, 0.015]} /><meshStandardMaterial color="#a9b5b8" metalness={0.82} roughness={0.24} /></mesh>
+      <mesh position={[0, 0.2, -bodyLength / 2 - 0.1]}><boxGeometry args={[1.92, 0.07, 0.2]} /><meshStandardMaterial color="#171c1f" metalness={0.34} roughness={0.46} /></mesh>
       <mesh position={[-1.01, bodyHeight + 0.18, -0.48]} castShadow><boxGeometry args={[0.24, 0.12, 0.32]} /><meshStandardMaterial color={color} metalness={0.58} roughness={0.28} /></mesh>
       <mesh position={[1.01, bodyHeight + 0.18, -0.48]} castShadow><boxGeometry args={[0.24, 0.12, 0.32]} /><meshStandardMaterial color={color} metalness={0.58} roughness={0.28} /></mesh>
       <mesh position={[0, bodyHeight + 0.06, bodyLength / 2 + 0.055]}><boxGeometry args={[1.6, 0.16, 0.11]} /><meshStandardMaterial color="#15191c" metalness={0.4} roughness={0.5} /></mesh>
@@ -100,6 +125,15 @@ export function CarModel({ color = '#f05b35', scale = 1, wheels = true, type = '
         <group key={`${side}-${axle}`} ref={(el) => { wheelRefs.current[i * 2 + (side === 1 ? 1 : 0)] = el; }} position={[side * 0.94, 0.28, axle * (isHatch ? 0.99 : 1.12)]}>
           <mesh rotation={[0, 0, Math.PI / 2]} castShadow><cylinderGeometry args={[0.34, 0.34, 0.22, 16]} /><meshStandardMaterial color="#101317" roughness={0.86} /></mesh>
           <mesh rotation={[0, 0, Math.PI / 2]} position={[side * 0.12, 0, 0]}><cylinderGeometry args={[0.19, 0.19, 0.025, wheelStyle === 'Aero' ? 8 : 12]} /><meshStandardMaterial color={rimColor} metalness={0.85} roughness={0.25} /></mesh>
+          <mesh rotation={[0, Math.PI / 2, 0]} position={[side * 0.145, 0, 0]}><torusGeometry args={[0.145, 0.014, 6, 16]} /><meshStandardMaterial color={rimColor} metalness={0.9} roughness={0.2} /></mesh>
+          {Array.from({ length: wheelStyle === 'Aero' ? 8 : 5 }, (_, spoke) => (
+            <mesh key={spoke} position={[side * 0.15, 0, 0]} rotation={[spoke * Math.PI * 2 / (wheelStyle === 'Aero' ? 8 : 5), 0, 0]}>
+              <boxGeometry args={[0.026, 0.24, 0.035]} />
+              <meshStandardMaterial color={rimColor} metalness={0.88} roughness={0.22} />
+            </mesh>
+          ))}
+          <mesh rotation={[0, 0, Math.PI / 2]} position={[side * 0.17, 0, 0]}><cylinderGeometry args={[0.052, 0.052, 0.025, 12]} /><meshStandardMaterial color="#d1d8da" metalness={0.92} roughness={0.18} /></mesh>
+          <mesh position={[side * 0.145, 0.065, 0.11]}><boxGeometry args={[0.035, 0.12, 0.065]} /><meshStandardMaterial color="#b84c3c" metalness={0.45} roughness={0.42} /></mesh>
         </group>
       )))}
     </group>
