@@ -46,6 +46,8 @@ and Career runs have timed objectives. Highway Drive asks you to cover 2.5 km
 and hold at least 100 km/h for 15 seconds. The profile tracks daily challenges,
 achievements, driving statistics, XP, and credits. Progress, cars, tuning,
 customisation, and settings are stored in browser `localStorage`.
+Contact with a traffic vehicle ends the current run; impacts with buildings
+deduct score but do not end the run.
 
 Choose between Meridian, Sol Coast, and Alpine City in Settings, along with
 Day, Night, or Dynamic lighting, Clear, Cloudy, Rain, Thunderstorm, Snow, or Fog
