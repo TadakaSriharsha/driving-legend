@@ -41,6 +41,8 @@ test('street tokens count toward daily and lifetime progress and reward once', (
   assert.equal(second.stats.coinTokensCollected, 6);
   assert.equal(second.daily.progress.tokens, 5);
   assert.deepEqual(second.daily.claimed, ['tokens']);
+  const achievementSave = applyProgress(second, { tokens: 19 }, date);
+  assert.ok(achievementSave.achievements.includes('token-hunter'));
 });
 
 test('progress unlocks achievements from driving stats', () => {

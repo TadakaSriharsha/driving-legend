@@ -178,6 +178,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .challenge-card > small { grid-column: 1 / -1; }
 .challenge-meter { grid-column: 1 / -1; height: 3px; background: #303b40; }
 .challenge-meter i { display: block; height: 100%; background: linear-gradient(90deg, #ed653f, #f8ad74); }
+.profile-challenges .profile-subpanel:first-child .challenge-card:last-child .challenge-meter i { background: linear-gradient(90deg, #e6a936, #fff0a8); }
 .achievement-list { max-height: 212px; overflow-y: auto; }
 .achievement-card { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid rgba(222, 234, 236, .08); opacity: .58; }
 .achievement-card.unlocked { opacity: 1; }
@@ -339,7 +340,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .button-primary, .button-secondary { min-height: 41px; padding: 0 12px; font-size: 8px; }
   .hero-car-label { top: 53%; right: 8%; }
   .mode-dock { left: 5%; right: 5%; bottom: 58px; width: auto; }
-  .mode-cards { grid-template-columns: repeat(7, minmax(112px, 1fr)); overflow-x: auto; padding: 0 1px 5px; scrollbar-width: none; }
+  .mode-cards { grid-template-columns: repeat(8, minmax(112px, 1fr)); overflow-x: auto; padding: 0 1px 5px; scrollbar-width: none; }
   .mode-cards::-webkit-scrollbar { display: none; }
   .mode-card { height: 107px; }
   .mode-card > strong { margin-top: 12px; font-size: 13px; }
