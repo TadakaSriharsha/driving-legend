@@ -49,7 +49,10 @@ customisation, and settings are stored in browser `localStorage`.
 Contact with a traffic vehicle or traffic signal ends the current run; red-light
 violations and impacts with buildings deduct score but do not end the run.
 
-Choose between Meridian, Sol Coast, and Alpine City in Settings, along with
+Coin Run is a new timed challenge: collect eight glowing street tokens to finish.
+Each token awards 25 credits and 10 XP; collecting tokens also advances a daily
+challenge and a lifetime achievement. Choose between Meridian, Sol Coast, and
+Alpine City in Settings, along with
 Day, Night, or Dynamic lighting, Clear, Cloudy, Rain, Thunderstorm, Snow, or Fog
 weather, and graphics quality. Snow and wet weather reduce tire grip. Select a
 camera angle from the in-game camera menu or press **C** to cycle through all

@@ -66,6 +66,38 @@ const GEAR_SPEED_FACTORS = [0.2, 0.36, 0.53, 0.7, 0.86, 1];
 const ROAD_SURFACE_Y = -0.2;
 const CAR_BODY_Y = ROAD_SURFACE_Y + 0.16;
 
+function CoinRun({ playerPosition, paused, onCollect }) {
+  const coins = useRef([]);
+  const collected = useRef([]);
+  const positions = useMemo(() => {
+    const lanes = [-2.4, 2.4, 0, -1.7, 1.7, 0];
+    return Array.from({ length: 12 }, (_, index) => [lanes[index % lanes.length], ROAD_SURFACE_Y + 1.2, -18 - index * 14]);
+  }, []);
+
+  useFrame((state, delta) => {
+    if (paused) return;
+    const [playerX, , playerZ] = playerPosition.current;
+    positions.forEach(([x, y, z], index) => {
+      const coin = coins.current[index];
+      if (!coin || collected.current[index]) return;
+      coin.rotation.y += delta * 2.5;
+      coin.position.y = y + Math.sin(state.clock.elapsedTime * 2 + index) * 0.12;
+      if (Math.abs(playerX - x) < 1.7 && Math.abs(playerZ - z) < 2.4) {
+        collected.current[index] = true;
+        coin.visible = false;
+        onCollect();
+      }
+    });
+  });
+
+  return <>{positions.map((position, index) => (
+    <group key={index} ref={(node) => { coins.current[index] = node; }} position={position}>
+      <mesh><torusGeometry args={[0.48, 0.12, 8, 20]} /><meshStandardMaterial color="#ffd45c" emissive="#c77718" emissiveIntensity={1.8} metalness={0.65} roughness={0.24} /></mesh>
+      <mesh><sphereGeometry args={[0.17, 12, 8]} /><meshBasicMaterial color="#fff0a8" /></mesh>
+    </group>
+  ))}</>;
+}
+
 function DrivingCar({ car, paint, wheelStyle, upgrade, weather, transmission, speed, steering, cameraMode, mode, careerStage, paused, positionRef, onTelemetry, onCollision, onRuleViolation, onFinish }) {
   const body = useRef();
   const { camera } = useThree();
@@ -360,7 +392,7 @@ function TrafficSignalColliders({ onCollision }) {
   ))}</>;
 }
 
-export default function PhysicsGame({ car, save, mode, transmission, speed, steering, careerStage, onTelemetry, onCollision, onRuleViolation, onFinish, onReady, cameraMode, paused }) {
+export default function PhysicsGame({ car, save, mode, transmission, speed, steering, careerStage, onTelemetry, onCollision, onRuleViolation, onFinish, onReady, onTokenCollected, cameraMode, paused }) {
   const playerPosition = useRef([0, 1, 0]);
   const upgrades = save.upgrades[car.id] || {};
   const buildings = useMemo(() => createCityBuildings(save.settings.city), [save.settings.city]);
@@ -374,7 +406,7 @@ export default function PhysicsGame({ car, save, mode, transmission, speed, stee
       {mode !== 'highway' && <BuildingColliders buildings={buildings} />}
       {mode !== 'highway' && <TrafficSignalColliders onCollision={onCollision} />}
       <DrivingCar car={car} paint={save.paint[car.id] || car.color} wheelStyle={save.wheels[car.id] || 'Alloy'} upgrade={upgrades} weather={save.settings.weather} transmission={transmission} speed={speed} steering={steering} cameraMode={cameraMode} mode={mode} careerStage={careerStage} paused={paused} positionRef={playerPosition} onTelemetry={onTelemetry} onCollision={onCollision} onRuleViolation={onRuleViolation} onFinish={onFinish} />
-      <Traffic playerPosition={playerPosition} collision={onCollision} paused={paused} mode={mode} />
+      {mode === 'coin-run' ? <CoinRun playerPosition={playerPosition} paused={paused} onCollect={onTokenCollected} /> : <Traffic playerPosition={playerPosition} collision={onCollision} paused={paused} mode={mode} />}
     </Physics>
     {mode === 'parking' && <ParkingBay />}
     {(mode === 'trial' || mode === 'career') && <Checkpoint position={mode === 'career' ? -36 - careerStage * 36 : -65} label={mode === 'career' ? `STAGE ${careerStage + 1} / 3` : 'FINISH'} />}

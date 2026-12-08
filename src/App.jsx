@@ -37,6 +37,7 @@ const MODES = [
   { id: 'drift', title: 'Drift trial', subtitle: 'Link clean slides. Chase the combo.', icon: Gauge, tag: '90 SEC' },
   { id: 'highway', title: 'Highway drive', subtitle: 'Open road. Fast lanes.', icon: Route, tag: 'HIGH SPEED' },
   { id: 'career', title: 'Career', subtitle: 'Build your driving legacy.', icon: Award, tag: '3 MISSIONS' },
+  { id: 'coin-run', title: 'Coin run', subtitle: 'Sweep the streets for tokens.', icon: Coins, tag: '8 TOKENS' },
 ];
 const COLORS = ['#f05b35', '#50a8ff', '#50dfb3', '#f4c84b', '#a18cff', '#edf0f4', '#292e34', '#e77d92'];
 const DEFAULT_SAVE = { coins: 1600, xp: 0, level: 1, unlocked: ['pulse'], selected: 'pulse', paint: {}, wheels: {}, upgrades: {}, completed: [], best: 0, stats: DEFAULT_STATS, daily: null, achievements: [], settings: { quality: 'High', weather: 'Clear', time: 'Dynamic', city: 'meridian', sound: true, wheel: false, transmission: 'Automatic' } };
@@ -706,11 +707,13 @@ function App() {
   const [runResult, setRunResult] = useState(null);
   const [runId, setRunId] = useState(0);
   const [careerStage, setCareerStage] = useState(0);
+  const [coinTokens, setCoinTokens] = useState(0);
   const [loading, setLoading] = useState(false);
   const selectedCar = CARS.find((car) => car.id === save.selected) || CARS[0];
   const menuCar = CARS[garageIndex] || selectedCar;
   const [quality, setQuality] = useState(save.settings.quality);
   const progressBuffer = useRef({ frames: 0, distance: 0, drift: 0, bestSpeed: 0 });
+  const coinRunCount = useRef(0);
 
   const notify = useCallback((message) => {
     setToast(message);
@@ -719,6 +722,8 @@ function App() {
   }, []);
   const startGame = useCallback((nextMode) => {
     progressBuffer.current = { frames: 0, distance: 0, drift: 0, bestSpeed: 0 };
+    coinRunCount.current = 0;
+    setCoinTokens(0);
     setSave((current) => applyProgress(current, { sessions: 1 }));
     setMode(nextMode);
     setTimeLeft(nextMode === 'free' ? 0 : nextMode === 'parking' || nextMode === 'drift' ? 90 : nextMode === 'trial' ? 120 : nextMode === 'highway' ? 180 : 150);
@@ -808,6 +813,16 @@ function App() {
     setRunResult({ type: 'complete', mode });
     notify('Checkpoint reached! +350 credits · +250 XP');
   }, [careerStage, mode, score, setSave, flushProgress, notify]);
+  const handleTokenCollected = useCallback(() => {
+    if (coinRunCount.current >= 8) return;
+    coinRunCount.current += 1;
+    const collected = coinRunCount.current;
+    setCoinTokens(collected);
+    setScore((value) => value + 250);
+    setSave((current) => applyProgress(current, { tokens: 1, rewardCoins: 25, rewardXp: 10 }));
+    notify('Street token collected! +25 credits · +10 XP');
+    if (collected === 8) handleFinish(0);
+  }, [handleFinish, notify, setSave]);
 
   const buyCar = (car) => {
     if (save.unlocked.includes(car.id)) {
@@ -840,7 +855,7 @@ function App() {
         <Suspense fallback={null}>
           {screen === 'game' ? (
             <Suspense fallback={<Html center><div className="physics-loading">PREPARING THE CITY ENGINE<span /></div></Html>}>
-                <PhysicsGame key={runId} car={selectedCar} save={save} mode={mode} transmission={save.settings.transmission} speed={telemetry.speed} steering={telemetry.steering} careerStage={careerStage} paused={paused} cameraMode={cameraMode} onReady={onGameReady} onTelemetry={(data) => {
+                <PhysicsGame key={runId} car={selectedCar} save={save} mode={mode} transmission={save.settings.transmission} speed={telemetry.speed} steering={telemetry.steering} careerStage={careerStage} paused={paused} cameraMode={cameraMode} onReady={onGameReady} onTokenCollected={handleTokenCollected} onTelemetry={(data) => {
                   setTelemetry(data);
                   const scoreEarned = (mode === 'free' ? Math.round(data.distance * 2) : 0) + Math.round(data.driftPoints || 0);
                   if (scoreEarned > 0) setScore((value) => value + scoreEarned);
@@ -871,7 +886,7 @@ function App() {
         {screen === 'settings' && <SettingsScreen key="settings" save={save} quality={quality} setQuality={setQuality} onSetting={saveSetting} onBack={() => setScreen('menu')} />}
         {screen === 'profile' && <InfoScreen key="profile" type="profile" save={save} onBack={() => navigate('menu')} />}
         {screen === 'leaderboard' && <InfoScreen key="leaderboard" type="leaderboard" save={save} onBack={() => navigate('menu')} />}
-        {screen === 'game' && <GameUI key="game" save={save} car={selectedCar} mode={mode} careerStage={careerStage} telemetry={telemetry} timeLeft={timeLeft} score={score} warning={warning} paused={paused} runResult={runResult} setPaused={setPaused} cameraMode={cameraMode} setCameraMode={setCameraMode} onExit={() => { flushProgress(); setLoading(false); navigate('menu'); }} onStart={startGame} />}
+        {screen === 'game' && <GameUI key="game" save={save} car={selectedCar} mode={mode} careerStage={careerStage} coinTokens={coinTokens} telemetry={telemetry} timeLeft={timeLeft} score={score} warning={warning} paused={paused} runResult={runResult} setPaused={setPaused} cameraMode={cameraMode} setCameraMode={setCameraMode} onExit={() => { flushProgress(); setLoading(false); navigate('menu'); }} onStart={startGame} />}
       </AnimatePresence>
       {screen === 'game' && loading && <LoadingScreen />}
       <AnimatePresence>{toast && <motion.div className="toast" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}>{toast}</motion.div>}</AnimatePresence>
@@ -906,11 +921,11 @@ function MenuScreen({ save, onStart, onScreen }) {
         <motion.h1 initial={{ x: -25, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 0.23 }}>MASTER THE ROAD.<br /><em>OWN THE DRIVE.</em></motion.h1>
         <p>Every street has a story. Make yours legendary.</p>
         <div className="hero-actions"><button className="button-primary" onClick={() => onStart('free')}><Play size={16} fill="currentColor" /> START DRIVING <span>↗</span></button><button className="button-secondary" onClick={() => onScreen('garage')}><Wrench size={15} /> VISIT GARAGE</button></div>
-        <div className="hero-meta"><span><span className="meta-number">08</span> ORIGINAL RIDES</span><i /><span><span className="meta-number">07</span> WAYS TO DRIVE</span><i /><span><span className="meta-number">{save.completed.length}</span> MISSIONS CLEARED</span></div>
+        <div className="hero-meta"><span><span className="meta-number">08</span> ORIGINAL RIDES</span><i /><span><span className="meta-number">08</span> WAYS TO DRIVE</span><i /><span><span className="meta-number">{save.completed.length}</span> MISSIONS CLEARED</span></div>
       </section>
       <div className="hero-car-label"><div className="label-line" /><small>YOUR CURRENT RIDE</small><strong>{(CARS.find((c) => c.id === save.selected) || CARS[0]).name}</strong><span>01 / 08 <ArrowUp size={12} /></span></div>
       <section className="mode-dock">
-        <div className="dock-heading"><span>CHOOSE YOUR DRIVE</span><small>01 — 07</small></div>
+        <div className="dock-heading"><span>CHOOSE YOUR DRIVE</span><small>01 — 08</small></div>
         <div className="mode-cards">{MODES.map((item, i) => { const Icon = item.icon; return <motion.button key={item.id} className="mode-card" onClick={() => onStart(item.id)} initial={reduceMotion ? false : { opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} whileHover={reduceMotion ? undefined : { y: -5, scale: 1.025, transition: { duration: 0.16 } }} whileTap={reduceMotion ? undefined : { scale: 0.98 }} transition={reduceMotion ? { duration: 0 } : { duration: 0.38, delay: 0.18 + i * 0.07, ease: 'easeOut' }}><div className="mode-card-top"><Icon size={16} /><small>{item.tag}</small></div><strong>{item.title}</strong><span>{item.subtitle}</span><div className="mode-card-bottom"><span>0{i + 1}</span><ChevronRight size={14} /></div></motion.button>; })}</div>
       </section>
       <div className="menu-footer"><span>© DRIVE LEGENDS MOTOR CLUB</span><span className="footer-mid"><span className="status-dot" /> CITY SERVICES ONLINE</span><span>BUILD 1.0.4 <b>·</b> <button onClick={() => onScreen('settings')}>SUPPORT</button></span></div>
@@ -962,6 +977,7 @@ function InfoScreen({ type, save, onBack }) {
         <div><strong>{stats.driftPoints.toLocaleString()}</strong><span>DRIFT POINTS</span></div>
         <div><strong>{stats.collisions}</strong><span>COLLISIONS</span></div>
         <div><strong>{stats.creditsEarned.toLocaleString()}</strong><span>CREDITS EARNED</span></div>
+        <div><strong>{(stats.coinTokensCollected || 0).toLocaleString()}</strong><span>STREET TOKENS</span></div>
       </div>
       <div className="profile-challenges">
         <section className="profile-subpanel"><div className="panel-title"><span>DAILY CHALLENGES</span><small>LOCAL RESET · {daily.date || 'TODAY'}</small></div>
@@ -987,7 +1003,7 @@ function InfoScreen({ type, save, onBack }) {
 }
 
 const CAMERAS = ['CHASE', 'COCKPIT', 'HOOD', 'TOP DOWN', 'CINEMATIC', 'REVERSE'];
-function GameUI({ save, car, mode, careerStage, telemetry, timeLeft, score, warning, paused, runResult, setPaused, cameraMode, setCameraMode, onExit, onStart }) {
+function GameUI({ save, car, mode, careerStage, coinTokens, telemetry, timeLeft, score, warning, paused, runResult, setPaused, cameraMode, setCameraMode, onExit, onStart }) {
   const modeName = MODES.find((item) => item.id === mode)?.title || 'Free drive';
   const timer = `${String(Math.floor(timeLeft / 60)).padStart(2, '0')}:${String(timeLeft % 60).padStart(2, '0')}`;
   const collisionTarget = runResult?.cause === 'signal' ? 'a traffic signal' : 'another vehicle';
@@ -1059,14 +1075,14 @@ function GameUI({ save, car, mode, careerStage, telemetry, timeLeft, score, warn
     if (paused) Object.keys(input).forEach((key) => { input[key] = false; });
   }, [paused]);
   return <motion.div className="overlay game-ui" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-    <div className="game-top"><button className="game-exit" onClick={onExit}><ArrowLeft size={16} /> EXIT DRIVE</button><div className="game-mission"><span className="live-dot" /><div><small>NOW DRIVING · {modeName.toUpperCase()}</small><strong>{mode === 'parking' ? 'Find the marked bay' : mode === 'trial' ? 'Reach the finish checkpoint' : mode === 'traffic' ? 'Obey signals · 50 km/h limit' : mode === 'drift' ? 'Score 1,500 drift points' : mode === 'highway' ? 'Cover 2.5 km · hold 100 km/h for 15 seconds' : mode === 'career' ? `Career checkpoint ${careerStage + 1} of 3` : 'Explore at your own pace'}</strong></div></div><button className="pause-button" onClick={() => setPaused(true)}><Pause size={15} /> PAUSE</button></div>
+    <div className="game-top"><button className="game-exit" onClick={onExit}><ArrowLeft size={16} /> EXIT DRIVE</button><div className="game-mission"><span className="live-dot" /><div><small>NOW DRIVING · {modeName.toUpperCase()}</small><strong>{mode === 'parking' ? 'Find the marked bay' : mode === 'trial' ? 'Reach the finish checkpoint' : mode === 'traffic' ? 'Obey signals · 50 km/h limit' : mode === 'drift' ? 'Score 1,500 drift points' : mode === 'highway' ? 'Cover 2.5 km · hold 100 km/h for 15 seconds' : mode === 'career' ? `Career checkpoint ${careerStage + 1} of 3` : mode === 'coin-run' ? `Collect 8 street tokens · ${coinTokens} / 8` : 'Explore at your own pace'}</strong></div></div><button className="pause-button" onClick={() => setPaused(true)}><Pause size={15} /> PAUSE</button></div>
     <div className="game-left-hud"><div className="minimap"><div className="map-grid">{Array.from({ length: 7 }, (_, i) => <i key={i} style={{ left: `${i * 15}%` }} />)}{Array.from({ length: 7 }, (_, i) => <i key={`h${i}`} className="horizontal" style={{ top: `${i * 15}%` }} />)}<span className="map-player" style={{ left: `${50 + (telemetry.x % 18) * 1.3}%`, top: `${50 + (telemetry.z % 18) * 1.3}%` }} /><span className="map-target" /></div><span><Map size={12} /> {CITIES.find((city) => city.id === save.settings.city)?.district || CITIES[0].district}</span></div><div className="score-box"><small>DRIVE SCORE</small><strong>{String(score).padStart(5, '0')}</strong><span><Coins size={12} /> {save.coins.toLocaleString()} CR</span></div></div>
-    <div className="game-right-hud"><label className="camera-switch"><span>CAMERA ANGLE</span><select aria-label="Select camera angle" value={cameraMode} onChange={(event) => setCameraMode(Number(event.target.value))}>{CAMERAS.map((camera, index) => <option key={camera} value={index}>{camera}</option>)}</select><ChevronDown size={14} /></label><div className="speed-card"><div className="speed-ring"><span className="speed-value">{telemetry.speed}</span><span className="speed-unit">KM/H</span><div className="speed-scale">{Array.from({ length: 11 }, (_, i) => <i key={i} className={i < telemetry.speed / 20 ? 'lit' : ''} />)}</div></div><div className="speed-extra"><span>RPM <b>{telemetry.rpm.toLocaleString()}</b></span><span>GEAR <b>{telemetry.gear ?? 'N'}</b></span><span>FUEL <b><BatteryCharging size={14} /> 86%</b></span></div></div><div className={`nitro-card ${telemetry.boosting ? 'boosting' : ''}`}><div className="nitro-label"><span><Zap size={12} /> NITRO</span><strong>{Math.round(telemetry.nitro ?? 100)}%</strong></div><div className="nitro-meter"><i style={{ width: `${telemetry.nitro ?? 100}%` }} /></div><small>{telemetry.boosting ? 'BOOST ACTIVE' : (telemetry.nitro ?? 100) < 100 ? 'RECHARGING' : 'READY · SHIFT + THROTTLE'}</small></div>{mode !== 'free' && <div className="timer-card"><small>{mode === 'parking' ? 'PARKING WINDOW' : mode === 'highway' ? 'HIGHWAY TIME LIMIT' : 'TIME REMAINING'}</small><strong className={timeLeft < 20 ? 'urgent' : ''}>{timer}</strong><span>{mode === 'trial' ? 'FINISH · 0.8 KM' : mode === 'parking' ? 'PARK IN THE GREEN BAY' : mode === 'drift' ? 'DRIFT SCORE · GOAL 1,500' : mode === 'highway' ? `${Math.min(2.5, (telemetry.highwayDistance || 0) / 1000).toFixed(1)} / 2.5 KM · FAST ${Math.floor(telemetry.highwayFastTime || 0)} / 15 S` : 'KEEP IT CLEAN'}</span></div>}</div>
+    <div className="game-right-hud"><label className="camera-switch"><span>CAMERA ANGLE</span><select aria-label="Select camera angle" value={cameraMode} onChange={(event) => setCameraMode(Number(event.target.value))}>{CAMERAS.map((camera, index) => <option key={camera} value={index}>{camera}</option>)}</select><ChevronDown size={14} /></label><div className="speed-card"><div className="speed-ring"><span className="speed-value">{telemetry.speed}</span><span className="speed-unit">KM/H</span><div className="speed-scale">{Array.from({ length: 11 }, (_, i) => <i key={i} className={i < telemetry.speed / 20 ? 'lit' : ''} />)}</div></div><div className="speed-extra"><span>RPM <b>{telemetry.rpm.toLocaleString()}</b></span><span>GEAR <b>{telemetry.gear ?? 'N'}</b></span><span>FUEL <b><BatteryCharging size={14} /> 86%</b></span></div></div><div className={`nitro-card ${telemetry.boosting ? 'boosting' : ''}`}><div className="nitro-label"><span><Zap size={12} /> NITRO</span><strong>{Math.round(telemetry.nitro ?? 100)}%</strong></div><div className="nitro-meter"><i style={{ width: `${telemetry.nitro ?? 100}%` }} /></div><small>{telemetry.boosting ? 'BOOST ACTIVE' : (telemetry.nitro ?? 100) < 100 ? 'RECHARGING' : 'READY · SHIFT + THROTTLE'}</small></div>{mode !== 'free' && <div className="timer-card"><small>{mode === 'parking' ? 'PARKING WINDOW' : mode === 'highway' ? 'HIGHWAY TIME LIMIT' : mode === 'coin-run' ? 'TOKEN RUN TIME' : 'TIME REMAINING'}</small><strong className={timeLeft < 20 ? 'urgent' : ''}>{timer}</strong><span>{mode === 'trial' ? 'FINISH · 0.8 KM' : mode === 'parking' ? 'PARK IN THE GREEN BAY' : mode === 'drift' ? 'DRIFT SCORE · GOAL 1,500' : mode === 'highway' ? `${Math.min(2.5, (telemetry.highwayDistance || 0) / 1000).toFixed(1)} / 2.5 KM · FAST ${Math.floor(telemetry.highwayFastTime || 0)} / 15 S` : mode === 'coin-run' ? `STREET TOKENS · ${coinTokens} / 8 · 25 CR EACH` : 'KEEP IT CLEAN'}</span></div>}</div>
     {telemetry.drifting && <motion.div className="drift-indicator" initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }}><span>CONTROLLED DRIFT</span><strong>{telemetry.driftAngle}°</strong><small>COMBO ×{telemetry.driftCombo}</small></motion.div>}
     <div className="game-bottom"><div className="control-hint"><span>WASD</span> DRIVE <i /> <span>SHIFT</span> NITRO {save.settings.transmission === 'Manual' && car.type !== 'ELECTRIC' && <> <i /> <span>Q / E</span> GEAR</>} <i /> <span>SPACE</span> HANDBRAKE <i /> <span>H</span> HORN <i /> <span>C</span> CAMERA <i /> <span>R</span> RESET</div><div className="desktop-controls"><div className="steer-pair"><button type="button" className={input.left ? 'active' : ''} aria-label="Steer left" aria-pressed={input.left} {...bindHold('left')}><ChevronLeft /></button><button type="button" className={input.right ? 'active' : ''} aria-label="Steer right" aria-pressed={input.right} {...bindHold('right')}><ChevronRight /></button></div>{save.settings.transmission === 'Manual' && car.type !== 'ELECTRIC' && <div className="gear-pair"><button className="pedal gear-pedal" aria-label="Shift down" {...bindHold('shiftDown')} onClick={() => tapInput('shiftDown')}>−<small>GEAR</small></button><button className="pedal gear-pedal" aria-label="Shift up" {...bindHold('shiftUp')} onClick={() => tapInput('shiftUp')}>+<small>GEAR</small></button></div>}<button className="pedal handbrake-pedal" {...bindHold('handbrake')}>HANDBRAKE</button><button className="pedal horn-pedal" {...bindHold('horn')}><Volume2 size={13} /> HORN</button><button className="pedal brake-pedal" {...bindHold('reverse')}>BRAKE<span>REVERSE</span></button><button className={`pedal nitro-pedal ${telemetry.boosting ? 'active' : ''}`} {...bindHold('nitro')}><Zap size={13} /> BOOST</button><button className="pedal accel-pedal" {...bindHold('forward')}>ACCELERATE<ArrowUp size={14} /></button></div></div>
     {save.settings.wheel && <div className="steering-wheel" {...bindSteerWheel}><div>◉</div><small>STEER</small></div>}
     {warning && <motion.div className="collision-warning" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}><Shield size={15} /> {warning}</motion.div>}
-    <AnimatePresence>{paused && <motion.div className="pause-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><motion.div className="pause-panel" initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }}><div className="eyebrow"><span className="live-dot" /> {runResult?.type === 'complete' || runResult?.type === 'timeout' ? 'RUN COMPLETE' : runResult?.type === 'crash' ? runResult.cause === 'signal' ? 'SIGNAL COLLISION' : 'VEHICLE COLLISION' : 'DRIVE PAUSED'}</div><h2>{runResult?.type === 'timeout' ? 'TIME’S UP' : runResult?.type === 'complete' ? 'CHECKPOINT REACHED' : runResult?.type === 'crash' ? 'RUN OVER' : 'TAKE A BREATHER.'}</h2><p>{runResult?.type === 'timeout' ? 'The clock ran out. Give it another try or head back to the club.' : runResult?.type === 'complete' ? 'You reached the objective. Your rewards have been added to your driver profile.' : runResult?.type === 'crash' ? `Your car hit ${collisionTarget}. This run is over. Try again or return to the club.` : 'Your drive is paused. The city will be right here when you’re ready.'}</p>{!runResult && <button className="button-primary" onClick={() => setPaused(false)}><Play size={15} fill="currentColor" /> RESUME DRIVE</button>}<button className="button-secondary" onClick={onExit}><ArrowLeft size={15} /> EXIT TO CLUB</button>{runResult && <button className="retry-button" onClick={() => onStart(mode)}><RotateCcw size={14} /> DRIVE AGAIN</button>}</motion.div></motion.div>}</AnimatePresence>
+    <AnimatePresence>{paused && <motion.div className="pause-scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}><motion.div className="pause-panel" initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }}><div className="eyebrow"><span className="live-dot" /> {runResult?.type === 'complete' || runResult?.type === 'timeout' ? 'RUN COMPLETE' : runResult?.type === 'crash' ? runResult.cause === 'signal' ? 'SIGNAL COLLISION' : 'VEHICLE COLLISION' : 'DRIVE PAUSED'}</div><h2>{runResult?.type === 'timeout' ? 'TIME’S UP' : runResult?.type === 'complete' ? mode === 'coin-run' ? 'TOKEN RUN CLEARED' : 'CHECKPOINT REACHED' : runResult?.type === 'crash' ? 'RUN OVER' : 'TAKE A BREATHER.'}</h2><p>{runResult?.type === 'timeout' ? 'The clock ran out. Give it another try or head back to the club.' : runResult?.type === 'complete' ? mode === 'coin-run' ? `You collected ${coinTokens} street tokens. Your credits and XP are waiting in your driver profile.` : 'You reached the objective. Your rewards have been added to your driver profile.' : runResult?.type === 'crash' ? `Your car hit ${collisionTarget}. This run is over. Try again or return to the club.` : 'Your drive is paused. The city will be right here when you’re ready.'}</p>{!runResult && <button className="button-primary" onClick={() => setPaused(false)}><Play size={15} fill="currentColor" /> RESUME DRIVE</button>}<button className="button-secondary" onClick={onExit}><ArrowLeft size={15} /> EXIT TO CLUB</button>{runResult && <button className="retry-button" onClick={() => onStart(mode)}><RotateCcw size={14} /> DRIVE AGAIN</button>}</motion.div></motion.div>}</AnimatePresence>
   </motion.div>;
 }
 
